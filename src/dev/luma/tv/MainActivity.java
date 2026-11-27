@@ -61,7 +61,7 @@ public final class MainActivity extends Activity {
     /** Installed apps by package, replaced as a whole on each discovery: widgets read it from their own threads. */
     private volatile Map<String,App> appIndex=Collections.emptyMap();
     private static final String HOUSE_CONTROL="dev.housecontrol.tv";
-    private static final String CHRISTMAS_MODE="christmas_mode", HOME_LAYOUT="home_layout", HOLIDAY_WALLPAPER="holiday_wallpaper", SNOW="christmas_snow";
+    private static final String CHRISTMAS_MODE="christmas_mode", HOME_LAYOUT="home_layout", HOLIDAY_WALLPAPER="holiday_wallpaper", SNOW="christmas_snow", CHRISTMAS_ALWAYS="christmas_always";
     private static final String[] SNOW_CHOICES={"Falling and on icons","Falling only","On icons only","Off"};
     /** Home layout names; without House Control TV there are no scenes to mention. */
     private String[] homeLayouts(){return house?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only"};}
@@ -90,7 +90,8 @@ public final class MainActivity extends Activity {
     private final Runnable clockTick = new Runnable() {
         public void run() {
             if (!started) return;
-            if (clock != null) clock.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()));
+            if (clock != null) clock.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(now())));
+            seasonTick();
             handler.postDelayed(this, 15000);
         }
     };
@@ -148,6 +149,11 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() { try{unregisterReceiver(packages);}catch(IllegalArgumentException ignored){} if(wallpaper!=null){wallpaper.pauseAmbient();wallpaper.surfaceThread.quitSafely();}super.onDestroy(); handler.removeCallbacksAndMessages(null); loader.shutdownNow();appLoader.shutdownNow(); if(sonic!=null)sonic.release(); }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        String date=intent.getStringExtra("luma.date");
+        if(date!=null){
+            try{dateShift=date.equals("now")?0:new SimpleDateFormat("yyyy-MM-dd'T'HH:mm",Locale.US).parse(date).getTime()-System.currentTimeMillis();}catch(java.text.ParseException ignored){}
+            showPage(page,true);
+        }
         String look=intent.getStringExtra("luma.daylight");
         if(look!=null&&look.matches("day|night|auto")){daylightOverride=look;if(started)syncDaylight();}
         String demo=intent.getStringExtra("luma.demo");if(demo!=null){Promo.on=demo.equals("promo");if(Promo.on)Promo.start(this);board=null;homePage=0;showPage("home",true);} // board=null: start on the first page
@@ -172,7 +178,7 @@ public final class MainActivity extends Activity {
     @Override public void dump(String prefix,FileDescriptor fd,PrintWriter writer,String[] args) {
         super.dump(prefix,fd,writer,args);
         if(wallpaper!=null)writer.println(prefix+"Luma ambient: running="+wallpaper.ambientRunning+" ticks="+wallpaper.ambientTicks+" seconds="+wallpaper.ambientSeconds+" style="+wallpaper.requestedStyle+" page="+page);
-        if(wallpaper!=null)writer.println(prefix+"Luma Christmas: enabled="+christmasMode()+" snowVisible="+wallpaper.snowVisible+" snowRunning="+wallpaper.snowRunning+" snowFrames="+wallpaper.snowFrames+" glass="+(wallpaperGlass(wallpaper.requestedStyle)!=null)+" layout="+homeLayout()+" migratedFrom="+prefs.getInt("migrated_wallpaper",-1)+" holidayChoice="+holidayChoice()+" name="+(prefs.getString("name","").isEmpty()?"-":"set")+" holiday="+(holiday(wallpaper.requestedStyle)?HOLIDAYS[wallpaper.requestedStyle-HOLIDAY].name:"-"));
+        if(wallpaper!=null)writer.println(prefix+"Luma Christmas: enabled="+christmasMode()+" snowVisible="+wallpaper.snowVisible+" snowRunning="+wallpaper.snowRunning+" snowFrames="+wallpaper.snowFrames+" glass="+(wallpaperGlass(wallpaper.requestedStyle)!=null)+" season="+inSeason(festiveNow())+" afterChristmas="+afterChristmas()+" fireworks="+fireworks()+" line="+greetingLine()+" layout="+homeLayout()+" migratedFrom="+prefs.getInt("migrated_wallpaper",-1)+" holidayChoice="+holidayChoice()+" name="+(prefs.getString("name","").isEmpty()?"-":"set")+" holiday="+(holiday(wallpaper.requestedStyle)?HOLIDAYS[wallpaper.requestedStyle-HOLIDAY].name:"-"));
         writer.println(prefix+"Luma Home artwork: cachedApps="+cachedAppCount+" house="+(houseWidgets==null?"hidden":houseWidgets.previewSource())+" shelfReadyMs="+cachedShelfMillis+" scanMs="+scanMillis+" apps="+scannedApps+" newArt="+loadedArt+" wallpaperMs="+wallpaperMillis+" processToCreateMs="+processMillis+" onCreateMs="+createMillis+" firstDrawMs="+firstDrawMillis);
         if(daylight!=null){long now=System.currentTimeMillis();long[] sun=daylight.times(now);SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US);
             writer.println(prefix+"Luma daylight: zone="+TimeZone.getDefault().getID()+" sunrise="+f.format(new Date(sun[0]))+" sunset="+f.format(new Date(sun[1]))+" day="+daylight.isDay(now)+" next="+f.format(new Date(daylight.nextChange(now)))+" light="+light);}
@@ -186,7 +192,67 @@ public final class MainActivity extends Activity {
     }
     private int px(float value) { return Math.round(value * unit); }
     private boolean motion() { return prefs.getBoolean("motion", true) && ValueAnimator.areAnimatorsEnabled(); }
-    private boolean christmasMode(){return prefs.getBoolean(CHRISTMAS_MODE,false);}
+    /** The switch in Settings. Christmas mode itself is on only in the season, unless it is set to stay. */
+    private boolean christmasSwitch(){return prefs.getBoolean(CHRISTMAS_MODE,false);}
+    private boolean christmasAlways(){return prefs.getBoolean(CHRISTMAS_ALWAYS,false);}
+    private boolean christmasMode(){return christmasSwitch()&&(christmasAlways()||inSeason(festiveNow()));}
+    /** QA: am start -n dev.luma.tv/.MainActivity --es luma.date 2026-12-31T23:58 shows Christmas mode on another
+     *  day and time (not saved; "now" ends it). Only the season and the clock follow it. */
+    private long dateShift;
+    private long now(){return System.currentTimeMillis()+dateShift;}
+    private Calendar festiveNow(){Calendar c=Calendar.getInstance();c.setTimeInMillis(now());return c;}
+    /** The holiday season: mid-November, when Advent calendars come out, to January 7, Christmas in the Orthodox
+     *  calendar. Christmas mode rests in between and wakes by itself the next winter. */
+    static boolean inSeason(Calendar c){int m=c.get(Calendar.MONTH),d=c.get(Calendar.DAY_OF_MONTH);return m==Calendar.NOVEMBER&&d>=15||m==Calendar.DECEMBER||m==Calendar.JANUARY&&d<=7;}
+    /** Time zones of countries that keep Christmas on January 7 (Russia, Belarus, Serbia, Georgia, Moldova,
+     *  Kazakhstan, Kyrgyzstan, Egypt, Ethiopia): there Home counts down to the New Year and wishes a merry
+     *  Christmas on the 7th. */
+    private static final Set<String> JANUARY_CHRISTMAS=new HashSet<>(Arrays.asList("Europe/Moscow","Europe/Kaliningrad","Europe/Samara",
+        "Europe/Volgograd","Europe/Kirov","Europe/Astrakhan","Europe/Saratov","Europe/Ulyanovsk","Europe/Simferopol","Asia/Yekaterinburg","Asia/Omsk",
+        "Asia/Novosibirsk","Asia/Barnaul","Asia/Tomsk","Asia/Novokuznetsk","Asia/Krasnoyarsk","Asia/Irkutsk","Asia/Chita","Asia/Yakutsk",
+        "Asia/Khandyga","Asia/Vladivostok","Asia/Ust-Nera","Asia/Magadan","Asia/Sakhalin","Asia/Srednekolymsk","Asia/Kamchatka","Asia/Anadyr",
+        "Europe/Minsk","Europe/Belgrade","Asia/Tbilisi","Europe/Chisinau","Asia/Almaty","Asia/Qostanay","Asia/Aqtobe","Asia/Aqtau","Asia/Atyrau",
+        "Asia/Oral","Asia/Qyzylorda","Asia/Bishkek","Africa/Cairo","Africa/Addis_Ababa"));
+    private static boolean januaryChristmas(){return JANUARY_CHRISTMAS.contains(TimeZone.getDefault().getID());}
+    /** After Christmas, Automatic turns from trees and markets to winter and New Year pictures. */
+    private boolean afterChristmas(){
+        Calendar c=festiveNow();int m=c.get(Calendar.MONTH),d=c.get(Calendar.DAY_OF_MONTH);
+        if(!inSeason(c))return true;
+        if(januaryChristmas())return false; // the tree stays up until the 7th
+        return m==Calendar.JANUARY||m==Calendar.DECEMBER&&d>=26;
+    }
+    /** New Year fireworks: from 6 pm on New Year's Eve through New Year's Day, busiest around midnight.
+     *  Returns -1 outside that time, else how busy the sky is, 0 to 1. */
+    private float fireworks(){
+        if(!christmasMode())return -1;
+        Calendar c=festiveNow();int m=c.get(Calendar.MONTH),d=c.get(Calendar.DAY_OF_MONTH),minute=c.get(Calendar.HOUR_OF_DAY)*60+c.get(Calendar.MINUTE);
+        boolean eve=m==Calendar.DECEMBER&&d==31,day=m==Calendar.JANUARY&&d==1;
+        if(!(eve&&minute>=18*60||day))return -1;
+        int fromMidnight=eve?24*60-minute:minute;
+        if(fromMidnight<=6)return 1;
+        if(fromMidnight<=30)return .45f;
+        return 0;
+    }
+    private String festiveShown="";
+    /** Every clock tick: the season can change at midnight (a new countdown, a new picture, fireworks, the end of
+     *  the season), so Home follows without waiting for a rebuild. */
+    private void seasonTick(){
+        syncSnowfall();
+        if(overlay!=null||sceneTransition)return;
+        String key=christmasMode()+"|"+homeStyle()+"|"+snowOnIcons();
+        if(!key.equals(festiveShown)){
+            if(page.equals("settings")){wallpaper.update();festiveShown=key;}
+            else rebuildSoftly();
+            return;
+        }
+        if(page.equals("home")&&heroDescription!=null&&"@greeting".equals(heroKey)){String line=greetingLine();if(!line.contentEquals(heroDescription.getText()))heroDescription.setText(line);}
+    }
+    /** Rebuilds the page behind a short fade, as when Silver turns from day to night. */
+    private void rebuildSoftly(){
+        if(!motion()){showPage(page,true);return;}
+        content.animate().cancel();
+        content.animate().alpha(0).setDuration(220).setInterpolator(ease).withEndAction(()->{if(!started){content.setAlpha(1);return;}showPage(page,true);content.setAlpha(0);content.animate().alpha(1).setDuration(420).setInterpolator(ease).start();}).start();
+    }
     private int homeLayout(){return Math.max(FULL_HOME,Math.min(WALLPAPER_ONLY,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
     private boolean minimalHome(){return page.equals("home")&&homeLayout()==WALLPAPER_ONLY;}
     private boolean compactHome(){return page.equals("home")&&homeLayout()==THREE_APPS;}
@@ -201,7 +267,8 @@ public final class MainActivity extends Activity {
         if(wallpaper==null)return;
         HolidayArt art=holidayArt(wallpaper.requestedStyle);
         boolean show=started&&snowFalling()&&art!=null&&art.snow!=SNOW_NONE&&(holidayPicking||(!page.equals("settings")&&overlay==null));
-        wallpaper.setSnow(show,show&&hasWindowFocus()&&motion());
+        float sky=started&&art!=null&&art.snow!=SNOW_NONE&&(holidayPicking||(!page.equals("settings")&&overlay==null))?fireworks():-1;
+        wallpaper.setSnow(show,sky,(show||sky>=0)&&hasWindowFocus()&&motion());
     }
     private void sound() { if (prefs.getBoolean("sound", true)) sonic.open(); }
     private void navigationSound(int index) { if(prefs.getBoolean("sound",true))sonic.step((index%6)/5f,lastDirectionX+lastDirectionY); }
@@ -253,9 +320,14 @@ public final class MainActivity extends Activity {
         else if(layout==SIX_APPS)fits=FITS_SIX;
         else fits=WidgetBoard.pages(prefs,house,InputsWidget.available(this,prefs)).isEmpty()?FITS_SIX:FITS_FULL;
         ArrayList<Integer> matches=new ArrayList<>();
-        for(int i=0;i<HOLIDAYS.length;i++)if((HOLIDAYS[i].fits&fits)!=0)matches.add(i);
+        boolean winter=afterChristmas();
+        // New Year's Eve and Day have fireworks: only night pictures then (Frosted Pines is a dawn).
+        Calendar c=festiveNow();boolean night=c.get(Calendar.MONTH)==Calendar.DECEMBER&&c.get(Calendar.DAY_OF_MONTH)==31||c.get(Calendar.MONTH)==Calendar.JANUARY&&c.get(Calendar.DAY_OF_MONTH)==1;
+        for(int i=0;i<HOLIDAYS.length;i++)if((HOLIDAYS[i].fits&fits)!=0&&(!winter||HOLIDAYS[i].winter)&&!(night&&HOLIDAYS[i].dawn))matches.add(i);
+        if(matches.isEmpty()&&night)for(int i=0;i<HOLIDAYS.length;i++)if((HOLIDAYS[i].fits&fits)!=0&&!HOLIDAYS[i].dawn)matches.add(i);
+        if(matches.isEmpty())for(int i=0;i<HOLIDAYS.length;i++)if((HOLIDAYS[i].fits&fits)!=0)matches.add(i);
         if(matches.isEmpty())return 0;
-        Calendar today=Calendar.getInstance();
+        Calendar today=festiveNow();
         return matches.get((today.get(Calendar.YEAR)*7+today.get(Calendar.DAY_OF_YEAR))%matches.size());
     }
     /** Silver shows its light picture between sunrise and sunset and its dark one at night. */
@@ -448,6 +520,7 @@ public final class MainActivity extends Activity {
         clock.setVisibility(!minimal&&prefs.getBoolean("clock", true) ? View.VISIBLE : View.GONE);
         moveTabIndicator(transition);
         wallpaper.update();wallpaper.rest();wallpaper.syncAmbient();syncSnowfall();
+        festiveShown=christmasMode()+"|"+homeStyle()+"|"+snowOnIcons();
         sceneryShade.animate().cancel();
         sceneryShade.setAlpha(page.equals("settings")?1:0);
         if (page.equals("settings")) { settings(focus); animatePage(previous,transition); return; }
@@ -570,21 +643,32 @@ public final class MainActivity extends Activity {
         if (!tiles.isEmpty()) tiles.get(0).requestFocus();
     }
     /** Under the greeting: today's date, quietly. */
-    private String greetingLine(){String season=christmasMode()?season():null;return season==null?today():today()+"  ·  "+season;}
+    private String greetingLine(){
+        String season=christmasMode()?season():resting()?"See you next winter":null;
+        return season==null?today():today()+"  ·  "+season;
+    }
+    /** The first day after the season, once: why the snow has gone. */
+    private boolean resting(){Calendar c=festiveNow();return christmasSwitch()&&!christmasAlways()&&c.get(Calendar.MONTH)==Calendar.JANUARY&&c.get(Calendar.DAY_OF_MONTH)==8;}
     /** Christmas mode's line under the greeting: a countdown in Advent, a wish on the day itself. */
     private String season(){
-        Calendar now=Calendar.getInstance();int month=now.get(Calendar.MONTH),day=now.get(Calendar.DAY_OF_MONTH);
-        if(month==Calendar.JANUARY)return day==1?"Happy New Year":null;
-        if(month==Calendar.DECEMBER&&day==24)return "Christmas Eve";
-        if(month==Calendar.DECEMBER&&day==25)return "Merry Christmas";
+        Calendar now=festiveNow();int month=now.get(Calendar.MONTH),day=now.get(Calendar.DAY_OF_MONTH);
+        boolean january=januaryChristmas();
+        if(month==Calendar.JANUARY){
+            if(day==1)return "Happy New Year";
+            if(january&&day==6)return "Christmas Eve";
+            if(january&&day==7)return "Merry Christmas";
+            return null;
+        }
         if(month==Calendar.DECEMBER&&day==31)return "New Year's Eve";
+        if(!january&&month==Calendar.DECEMBER&&day==24)return "Christmas Eve";
+        if(!january&&month==Calendar.DECEMBER&&day==25)return "Merry Christmas";
         Calendar target=(Calendar)now.clone();target.set(Calendar.HOUR_OF_DAY,0);target.set(Calendar.MINUTE,0);target.set(Calendar.SECOND,0);target.set(Calendar.MILLISECOND,0);
         Calendar midnight=(Calendar)target.clone();
-        boolean christmas=month<Calendar.DECEMBER||day<25;
+        boolean christmas=!january&&(month<Calendar.DECEMBER||day<25);
         if(christmas)target.set(Calendar.MONTH,Calendar.DECEMBER);else{target.add(Calendar.YEAR,1);target.set(Calendar.MONTH,Calendar.JANUARY);}
         target.set(Calendar.DAY_OF_MONTH,christmas?25:1);
         long days=Math.round((target.getTimeInMillis()-midnight.getTimeInMillis())/86400000.0);
-        if(days>40)return null;
+        if(days>50||month<Calendar.NOVEMBER)return null;
         return (days==1?"1 day":days+" days")+" until "+(christmas?"Christmas":"the New Year");
     }
     /** "Hello, <name>" with the name saved in Settings, else the build's greeting: "Hello", or LUMA_GREETING /
@@ -617,7 +701,7 @@ public final class MainActivity extends Activity {
         root.post(()->{field.requestFocus();((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,0);});
     }
     private String greeting(){int h=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);return h<5?"Good night":h<12?"Good morning":h<18?"Good afternoon":"Good evening";}
-    private String today(){return new SimpleDateFormat("EEEE, MMMM d",Locale.ENGLISH).format(new Date());}
+    private String today(){return new SimpleDateFormat("EEEE, MMMM d",Locale.ENGLISH).format(new Date(now()));}
     private void focusNearestTile(float x){Tile best=nearestTile(x);if(best!=null)best.requestFocus();}
     private Tile nearestTile(float x){
         Tile best=null;float d=Float.MAX_VALUE;int[] l=new int[2];
@@ -1023,8 +1107,10 @@ public final class MainActivity extends Activity {
         caption(list,"Christmas",false);
         int christmasRow=controls.size();
         controls.add(option(list,"Christmas mode",null,CHRISTMAS_MODE,()->{showPage("settings",false);controlsFocus(christmasRow);},
-            ()->preview(christmasMode()?wallpaperThumb(holidayStyle()):HOLIDAYS[0].thumb,"Christmas mode","A holiday wallpaper, falling snow and a countdown to Christmas. Your own wallpaper comes back when you turn it off.")));
-        if(christmasMode()){
+            ()->preview(christmasMode()?wallpaperThumb(holidayStyle()):HOLIDAYS[0].thumb,"Christmas mode",christmasSwitch()&&!christmasMode()
+                ?"Resting until November 15, when it comes back by itself with a countdown to Christmas. Your own wallpaper is on Home until then."
+                :"A holiday wallpaper, falling snow and a countdown to Christmas, then fireworks for the New Year. It rests after January 7 and comes back next winter.")));
+        if(christmasSwitch()){
             holidayRow=controls.size();
             controls.add(option(list,"Holiday wallpaper",()->holidayChoice()==AUTOMATIC?"Automatic":HOLIDAYS[holidayChoice()].name,null,()->wallpaperPicker(true),
                 ()->preview(wallpaperThumb(holidayStyle()),holidayChoice()==AUTOMATIC?"Automatic · "+HOLIDAYS[holidayStyle()-HOLIDAY].name:HOLIDAYS[holidayChoice()].name,
@@ -1033,6 +1119,10 @@ public final class MainActivity extends Activity {
             controls.add(option(list,"Snow",()->SNOW_CHOICES[snowChoice()],null,()->menu("Snow",SNOW_CHOICES,snowChoice(),choice->{
                     prefs.edit().putInt(SNOW,choice).apply();showPage("settings",false);controlsFocus(snowRow);}),
                 ()->preview(0,"Snow","Soft snow falls behind the interface (and only outside the window on indoor pictures), and dusts your icons and scenes.")));
+            int endsRow=controls.size();
+            controls.add(option(list,"Ends",()->christmasAlways()?"When I turn it off":"After the holidays",null,()->menu("Christmas mode ends",new String[]{"After the holidays","When I turn it off"},christmasAlways()?1:0,choice->{
+                    prefs.edit().putBoolean(CHRISTMAS_ALWAYS,choice==1).apply();showPage("settings",false);controlsFocus(endsRow);}),
+                ()->preview(0,"Ends",christmasAlways()?"Christmas mode stays on until you turn it off, with winter pictures after the holidays.":"After January 7 Christmas mode rests and Home shows your own wallpaper. On November 15 it comes back by itself.")));
         }
         caption(list,"Motion and sound",false);
         controls.add(option(list,"Fluid motion",null,"motion",()->{},()->preview(0,"Fluid motion","Springy focus, depth and the 3D flight into your TV. Turn off for a calmer, simpler screen.")));
@@ -1058,7 +1148,8 @@ public final class MainActivity extends Activity {
         controls.add(option(list,"Support the author",()->"",null,this::supportScreen,()->preview(0,"Support the author","Luma is free and has no ads. A tip in crypto helps it grow.")));
         controls.add(option(list,"About Luma",()->"",null,this::aboutScreen,()->preview(0,"About Luma","Version "+version()+" · made by "+about("author"))));
         content.setTag(controls);
-        preview(THUMBS[wp],WALLPAPERS[wp],WALLPAPER_DESCRIPTION);
+        // The card starts on what Home shows: rows without a picture of their own dim it rather than show another.
+        preview(wallpaperThumb(homeStyle()),WALLPAPERS[wp],WALLPAPER_DESCRIPTION);
         if (focus) root.post(()->controls.get(0).requestFocus());
     }
     private void caption(LinearLayout list,String label,boolean first){
@@ -1518,15 +1609,17 @@ public final class MainActivity extends Activity {
         /** Christmas snow: drawn by the sky surface, ticking at 30 fps only while visible and animated. */
         final Snowfall snow=new Snowfall(unit);
         final RectF snowArea=new RectF();
-        volatile boolean snowVisible;boolean snowRunning;volatile double snowSeconds;long lastSnowTick,snowFrames;
+        final Fireworks fireworks=new Fireworks(unit);
+        volatile boolean snowVisible;boolean snowRunning;volatile double snowSeconds,clockSeconds;volatile float fireworksBusy=-1;long lastSnowTick,snowFrames;
         private final Runnable snowTick=new Runnable(){public void run(){
             if(!snowRunning)return;
-            long now=SystemClock.uptimeMillis();snowSeconds+=Math.min(.1,(now-lastSnowTick)/1000.0);lastSnowTick=now;
+            long now=SystemClock.uptimeMillis();snowSeconds+=Math.min(.1,(now-lastSnowTick)/1000.0);lastSnowTick=now;clockSeconds=now()/1000.0;
             sky.drawSurface();snowFrames++;
             handler.postDelayed(this,33);
         }};
-        void setSnow(boolean visible,boolean animate){
-            boolean redraw=visible!=snowVisible;snowVisible=visible;
+        /** visible: snow falls; bursts: New Year fireworks, -1 for none; animate: keep ticking at 30 fps. */
+        void setSnow(boolean visible,float bursts,boolean animate){
+            boolean redraw=visible!=snowVisible||(bursts>=0)!=(fireworksBusy>=0);snowVisible=visible;fireworksBusy=bursts;clockSeconds=now()/1000.0;
             if(animate!=snowRunning){snowRunning=animate;handler.removeCallbacks(snowTick);if(animate){lastSnowTick=SystemClock.uptimeMillis();handler.post(snowTick);}}
             if(redraw&&!animate)sky.drawSurface();
         }
@@ -1709,6 +1802,13 @@ public final class MainActivity extends Activity {
                         else snowArea.set(bounds);
                         snow.draw(c,snowArea,snowSeconds,art.snow==SNOW_GLASS);
                     }
+                    float sky=fireworksBusy;
+                    if(!foreground&&sky>=0&&art!=null&&art.snow!=SNOW_NONE){
+                        // Over the city through the window, or in the open sky right of the greeting.
+                        if(art.snow==SNOW_GLASS)snowArea.set(art.glass.left*bounds.width(),art.glass.top*bounds.height(),art.glass.right*bounds.width(),(art.glass.top+art.glass.height()*.55f)*bounds.height());
+                        else snowArea.set(bounds.width()*.5f,bounds.height()*.15f,bounds.width()*.95f,bounds.height()*.42f);
+                        fireworks.draw(c,snowArea,clockSeconds,sky);
+                    }
                 } catch(IllegalStateException|IllegalArgumentException ignored){/* Surface may disappear while the TV sleeps. */}
                 finally{if(c!=null)try{getHolder().unlockCanvasAndPost(c);}catch(RuntimeException ignored){}}
             }
@@ -1731,7 +1831,13 @@ public final class MainActivity extends Activity {
     static final int FITS_FULL=1,FITS_SIX=2,FITS_THREE=4,FITS_OPEN=8;
     static final class HolidayArt {
         final String name;final int photo,thumb,snow,fits;final RectF glass;
-        HolidayArt(String name,int photo,int thumb,int snow,RectF glass,int fits){this.name=name;this.photo=photo;this.thumb=thumb;this.snow=snow;this.glass=glass;this.fits=fits;}
+        /** A winter or New Year picture rather than a Christmas one: Automatic prefers these after Christmas. */
+        final boolean winter;
+        /** A daylight picture, where fireworks would not show. */
+        final boolean dawn;
+        HolidayArt(String name,int photo,int thumb,int snow,RectF glass,int fits){this.name=name;this.photo=photo;this.thumb=thumb;this.snow=snow;this.glass=glass;this.fits=fits;
+            dawn=name.equals("Frosted Pines");
+            winter=name.equals("Christmas Chalet")||name.equals("Northern Lights")||name.equals("New Year by the River")||name.equals("Frosted Pines");}
     }
     // Glass rectangles: safe areas inside each window, normalised to the photograph before display overscan.
     static final HolidayArt[] HOLIDAYS={

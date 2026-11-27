@@ -43,11 +43,20 @@ works on any Android TV.
   different speeds as you move. Everything pauses while an app is open.
 - **Christmas mode.** One switch in Settings dresses Home for the holidays: a holiday wallpaper, soft snow
   falling behind the interface (on indoor pictures, only outside the window), a dusting of snow on your app cards
-  and scene buttons, and a countdown under the greeting ("27 days until Christmas", then *Merry Christmas* and
-  *Happy New Year* on the day). Ten holiday pictures, from an alpine chalet and the Northern Lights to Paris and
-  New York in the snow. *Automatic* picks one whose subject your Home layout leaves in view, a new one each day.
-  Your own wallpaper comes back when you turn it off. The snow is drawn into the wallpaper's own surface, so the
-  interface does not redraw while it falls.
+  and scene buttons, and a line under the greeting that follows the season. Ten holiday pictures, from an alpine
+  chalet and the Northern Lights to Paris and New York in the snow; *Automatic* picks one whose subject your Home
+  layout leaves in view, a new one each day. The snow and fireworks are drawn into the wallpaper's own surface,
+  so the interface does not redraw while they move.
+  - From November 15: a countdown to Christmas, then *Christmas Eve* and *Merry Christmas*.
+  - After Christmas: a countdown to the New Year, and Automatic turns from trees and markets to winter scenes.
+  - New Year's Eve from 6 pm and New Year's Day: quiet fireworks in the sky (busiest at midnight, when the line
+    turns to *Happy New Year* by itself).
+  - Where Christmas is on January 7 (Russia, Serbia, Georgia and others, by time zone), Home counts down to the
+    New Year and wishes a merry Christmas on the 7th.
+  - After January 7 the mode rests and your own wallpaper returns ("See you next winter"); it comes back by
+    itself on November 15. Settings → *Ends* → *When I turn it off* keeps it all year.
+  - `adb shell am start -n dev.luma.tv/.MainActivity --es luma.date 2026-12-31T23:59` previews any day (`now`
+    ends it).
 - **Home layouts.** Settings → *Home layout*: everything, six or three favourites (with the scene buttons, if you
   have House Control TV), or just your apps over the wallpaper.
 - **Feels like a TV, not a phone.** Springy focus, cards that tilt toward the direction you move, a pill that
