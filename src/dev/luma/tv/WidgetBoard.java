@@ -75,7 +75,7 @@ final class WidgetBoard extends FrameLayout {
     final ArrayList<ArrayList<String>> layout;
     final ArrayList<FrameLayout> pageViews=new ArrayList<>();
     final ArrayList<ArrayList<Widget>> widgets=new ArrayList<>();
-    final LinearLayout dots;
+    final PageDots dots;
     final PathInterpolator ease=new PathInterpolator(.22f,1f,.36f,1f);
     int index;boolean active;
 
@@ -84,20 +84,31 @@ final class WidgetBoard extends FrameLayout {
         index=Math.max(0,Math.min(layout.size()-1,start));
         for(int p=0;p<layout.size();p++){
             FrameLayout page=new FrameLayout(context);page.setClipChildren(false);page.setClipToPadding(false);
-            ArrayList<Widget> list=new ArrayList<>();float x=X;
-            for(String id:layout.get(p)){
-                if(id.equals("house"))continue;
-                Widget w=create(id);if(w==null)continue;
-                page.addView(w,lp(width(id),ROW_H,x,ROW_Y));list.add(w);x+=width(id)+GAP;
-            }
             page.setVisibility(p==index?VISIBLE:INVISIBLE);
-            addView(page,new LayoutParams(-1,-1));pageViews.add(page);widgets.add(list);
+            addView(page,new LayoutParams(-1,-1));pageViews.add(page);widgets.add(new ArrayList<>());
         }
-        dots=new LinearLayout(context);dots.setGravity(Gravity.CENTER);
+        // Only the page in view is built now; the others follow once Home has drawn (or when turned to), which
+        // keeps a cold start's first frame about 80 ms sooner on the stick.
+        fill(index);
+        dots=new PageDots(context,layout.size());
         LayoutParams dp=new LayoutParams(px(200),px(8));dp.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;dp.topMargin=px(DOTS_Y);addView(dots,dp);
-        for(int p=0;p<layout.size();p++){View dot=new View(context);LinearLayout.LayoutParams l=new LinearLayout.LayoutParams(px(6),px(6));l.leftMargin=l.rightMargin=px(3);dots.addView(dot,l);}
-        dots.setVisibility(layout.size()>1?VISIBLE:GONE);paintDots(false);
+        dots.setVisibility(layout.size()>1?VISIBLE:GONE);dots.select(index,false);
     }
+    private final boolean[] filled=new boolean[16];
+    private void fill(int p){
+        if(p<0||p>=layout.size()||p>=filled.length||filled[p])return;filled[p]=true;
+        FrameLayout page=pageViews.get(p);ArrayList<Widget> list=widgets.get(p);float x=X;
+        for(String id:layout.get(p)){
+            if(id.equals("house"))continue;
+            Widget w=create(id);if(w==null)continue;
+            page.addView(w,lp(width(id),ROW_H,x,ROW_Y));list.add(w);x+=width(id)+GAP;
+        }
+    }
+    /** One page per message, so building them never holds up a key press for long. */
+    private final Runnable fillRest=new Runnable(){public void run(){
+        for(int p=0;p<layout.size();p++)if(p<filled.length&&!filled[p]){fill(p);postDelayed(this,120);return;}
+    }};
+    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();postDelayed(fillRest,700);}
     private Widget create(String id){
         Context c=getContext();
         switch(id){
@@ -117,18 +128,30 @@ final class WidgetBoard extends FrameLayout {
 
     void setActive(boolean value){active=value;for(int p=0;p<widgets.size();p++)for(Widget w:widgets.get(p))w.setActive(value&&p==index);}
     void refresh(){for(Widget w:widgets.get(index))w.refresh();}
-    @Override protected void onDetachedFromWindow(){for(ArrayList<Widget> list:widgets)for(Widget w:list)w.setActive(false);super.onDetachedFromWindow();}
+    @Override protected void onDetachedFromWindow(){active=false;removeCallbacks(wake);removeCallbacks(fillRest);for(ArrayList<Widget> list:widgets)for(Widget w:list)w.setActive(false);super.onDetachedFromWindow();}
+    /** Wakes the widgets of the page that has just landed (see show). */
+    private final Runnable wake=()->{if(!isAttachedToWindow())return;for(Widget w:widgets.get(index)){w.setActive(active);if(active)w.refresh();}};
 
-    /** The current page's dot is a short pill; the others are small, quiet dots. */
-    private void paintDots(boolean animate){
-        int on=host.light()?0xD91D1D1F:0xE6FFFFFF,off=host.light()?0x401D1D1F:0x47FFFFFF;
-        for(int i=0;i<dots.getChildCount();i++){
-            View dot=dots.getChildAt(i);GradientDrawable d=new GradientDrawable();d.setCornerRadius(px(3));d.setColor(i==index?on:off);dot.setBackground(d);
-            LinearLayout.LayoutParams l=(LinearLayout.LayoutParams)dot.getLayoutParams();int target=px(i==index?16:6);
-            if(l.width==target)continue;
-            if(animate&&host.motion()){final int from=l.width;android.animation.ValueAnimator a=android.animation.ValueAnimator.ofFloat(0,1);a.setDuration(320);a.setInterpolator(ease);
-                a.addUpdateListener(v->{l.width=Math.round(from+(target-from)*(float)v.getAnimatedValue());dot.setLayoutParams(l);});a.start();}
-            else{l.width=target;dot.setLayoutParams(l);}
+    /** Page dots in one view: the current page is a short pill, the others small, quiet dots. Animating the pill's
+     *  width redraws this view only, without laying out Home on every frame. */
+    final class PageDots extends View {
+        final int count;final float[] width;final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        final android.graphics.RectF r=new android.graphics.RectF();
+        int selected=-1;android.animation.ValueAnimator move;
+        PageDots(Context context,int count){super(context);this.count=count;width=new float[count];for(int i=0;i<count;i++)width[i]=6;}
+        void select(int page,boolean animate){
+            if(page==selected)return;selected=page;
+            final float[] from=width.clone();if(move!=null)move.cancel();
+            if(!animate||!host.motion()){for(int i=0;i<count;i++)width[i]=i==page?16:6;invalidate();return;}
+            move=android.animation.ValueAnimator.ofFloat(0,1);move.setDuration(320);move.setInterpolator(ease);
+            move.addUpdateListener(a->{float f=(float)a.getAnimatedValue();for(int i=0;i<count;i++)width[i]=from[i]+((i==page?16:6)-from[i])*f;invalidate();});
+            move.start();
+        }
+        @Override protected void onDraw(android.graphics.Canvas c){
+            int on=host.light()?0xD91D1D1F:0xE6FFFFFF,off=host.light()?0x401D1D1F:0x47FFFFFF;
+            float total=0;for(float w:width)total+=px(w)+px(6);
+            float x=(getWidth()-total)/2f+px(3),y=(getHeight()-px(6))/2f;
+            for(int i=0;i<count;i++){float w=px(width[i]);r.set(x,y,x+w,y+px(6));paint.setColor(i==selected?on:off);c.drawRoundRect(r,px(3),px(3),paint);x+=w+px(6);}
         }
     }
 
@@ -157,11 +180,13 @@ final class WidgetBoard extends FrameLayout {
         float y=from==null?0:centerY(from);
         show(next,direction);
         if(onHouse())return host.houseEntry(direction);
-        View target=edge(direction>0,y);return target!=null?target:from;
+        // A page with nothing to focus (an empty Up Next, say): land on the apps below rather than stay on a hidden page.
+        View target=edge(direction>0,y);if(target==null&&from!=null)target=host.down(centerX(from));return target!=null?target:from;
     }
     /** Switches pages with a short slide; the outgoing page stops taking focus at once. */
     void show(int next,int direction){
         if(next==index)return;
+        fill(next);
         FrameLayout out=pageViews.get(index),in=pageViews.get(next);
         for(Widget w:widgets.get(index))w.setActive(false);
         index=next;
@@ -173,8 +198,8 @@ final class WidgetBoard extends FrameLayout {
             in.setTranslationX(direction*px(72));in.setAlpha(0);in.animate().translationX(0).alpha(1).setDuration(460).setStartDelay(40).setInterpolator(ease).withLayer().start();
         } else {out.setVisibility(INVISIBLE);in.setTranslationX(0);in.setAlpha(1);}
         // Widgets start their work once the page has landed, so binder calls and decoding stay out of the slide.
-        final int shown=index;postDelayed(()->{if(index==shown)for(Widget w:widgets.get(shown))w.setActive(active);},host.motion()?480:0);
-        paintDots(true);
+        removeCallbacks(wake);postDelayed(wake,host.motion()?480:0);
+        dots.select(index,true);
         host.pageChanged(onHouse(),direction);
     }
     /** Jumps to a page (Back from a later page returns to the first one). */

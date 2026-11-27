@@ -22,11 +22,16 @@ import org.json.*;
 /** An offline, remote-first home screen. No network, analytics, or accessibility service. */
 public final class MainActivity extends Activity {
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    private final ExecutorService appLoader = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ArrayList<App> apps = new ArrayList<>();
     private final ArrayList<View> tabs = new ArrayList<>();
     private final ArrayList<Tile> tiles = new ArrayList<>();
     private SharedPreferences prefs;
+    private HomeArtCache homeArt;
+    private boolean appScanPending;
+    private int cachedAppCount;
+    private long creationStarted, cachedShelfMillis, scanMillis, wallpaperMillis;private int scannedApps,loadedArt;private long processMillis,createMillis,firstDrawMillis;
     private SonicFeedback sonic;
     private HouseWidgets houseWidgets;
     private FrameLayout root, content, hero;
@@ -56,12 +61,18 @@ public final class MainActivity extends Activity {
     /** Installed apps by package, replaced as a whole on each discovery: widgets read it from their own threads. */
     private volatile Map<String,App> appIndex=Collections.emptyMap();
     private static final String HOUSE_CONTROL="dev.housecontrol.tv";
+    private static final String CHRISTMAS_MODE="christmas_mode", HOME_LAYOUT="home_layout", HOLIDAY_WALLPAPER="holiday_wallpaper", SNOW="christmas_snow";
+    private static final String[] SNOW_CHOICES={"Falling and on icons","Falling only","On icons only","Off"};
+    /** Home layout names; without House Control TV there are no scenes to mention. */
+    private String[] homeLayouts(){return house?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only"};}
+    private static final int FULL_HOME=0, SIX_APPS=1, THREE_APPS=2, WALLPAPER_ONLY=3;
     private final BroadcastReceiver packages=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){
-            Uri data=intent.getData();if(data==null||!HOUSE_CONTROL.equals(data.getSchemeSpecificPart()))return;
+            Uri data=intent.getData();if(data==null)return;
             // An update removes and re-adds the package; only the final state matters.
             if(Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction())&&intent.getBooleanExtra(Intent.EXTRA_REPLACING,false))return;
-            syncHouse();
+            if(HOUSE_CONTROL.equals(data.getSchemeSpecificPart()))syncHouse();
+            discover();
         }
     };
     private boolean loaded, loading, started, homeGreeting=true;
@@ -86,8 +97,12 @@ public final class MainActivity extends Activity {
     private static final String[] FIRST = {"com.google.android.youtube.tv", "com.netflix.ninja", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus", "com.spotify.tv.android", "com.google.android.youtube.tvmusic"};
 
     @Override public void onCreate(Bundle state) {
+        creationStarted=SystemClock.uptimeMillis();
         super.onCreate(state);
         prefs = getSharedPreferences("luma", MODE_PRIVATE);
+        homeArt=new HomeArtCache(this);
+        // The favourites' cached artwork is read while the shell is built, so it can make Home's first frame.
+        discover();
         unit = getResources().getDisplayMetrics().widthPixels / 960f;
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
@@ -95,27 +110,31 @@ public final class MainActivity extends Activity {
         daylight=new Daylight(this);
         // 2.2 introduces Silver, light by day and dark after sunset, as the default wallpaper.
         if(!prefs.getBoolean("silver_default",false))prefs.edit().putInt("wallpaper",SILVER).putBoolean("silver_default",true).apply();
-        light=pale(variant(wallpaperStyle()));
+        migrateHolidayWallpaper();
         house=houseInstalled();
+        light=pale(variant(homeStyle()));
         IntentFilter filter=new IntentFilter();filter.addAction(Intent.ACTION_PACKAGE_ADDED);filter.addAction(Intent.ACTION_PACKAGE_REMOVED);filter.addAction(Intent.ACTION_PACKAGE_CHANGED);filter.addDataScheme("package");
         registerReceiver(packages,filter);
         createShell();
-        discover();
+        processMillis=creationStarted-android.os.Process.getStartUptimeMillis();createMillis=SystemClock.uptimeMillis()-creationStarted;
+        root.getViewTreeObserver().addOnDrawListener(new ViewTreeObserver.OnDrawListener(){public void onDraw(){
+            if(firstDrawMillis!=0)return;firstDrawMillis=SystemClock.uptimeMillis()-creationStarted;
+            root.post(()->root.getViewTreeObserver().removeOnDrawListener(this));}});
     }
 
     @Override protected void onResume() {
         super.onResume();
         started = true;
-        resetSceneTransition();
+        if(sceneTransition)resetSceneTransition();
         handler.removeCallbacks(clockTick);
         handler.post(clockTick);
         if(loaded && page.equals("home")){selectedPackage="com.google.android.youtube.tv";showGreeting();root.post(()->{holdGreeting=true;focusFirst();});}
-        if (loaded) discover();
         syncHouse();
         // A sunrise or sunset that passed while an app was open switches a moment after Home returns, once that
         // app has given back its GPU memory: switching at once could fail to allocate (EGL_BAD_ALLOC) on this stick.
         handler.removeCallbacks(daylightTick);handler.postDelayed(daylightTick,900);
         wallpaper.syncAmbient();
+        syncSnowfall();
         if(houseWidgets!=null)houseWidgets.setActive(board==null||board.onHouse());
         if(board!=null){board.setActive(true);board.refresh();}
     }
@@ -123,17 +142,27 @@ public final class MainActivity extends Activity {
         super.onPause(); if(houseWidgets!=null)houseWidgets.setActive(false); if(board!=null)board.setActive(false); started = false; handler.removeCallbacks(clockTick); handler.removeCallbacks(daylightTick);
         if(!sceneTransition){content.animate().cancel();content.setAlpha(1);}
         for(Tile tile:tiles) tile.movement.snap();
-        wallpaper.pauseAmbient();wallpaper.rest();
+        wallpaper.pauseAmbient();wallpaper.rest();syncSnowfall();
     }
-    @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused);if(wallpaper!=null)wallpaper.syncAmbient(); }
-    @Override protected void onDestroy() { try{unregisterReceiver(packages);}catch(IllegalArgumentException ignored){} if(wallpaper!=null){wallpaper.pauseAmbient();wallpaper.surfaceThread.quitSafely();}super.onDestroy(); handler.removeCallbacksAndMessages(null); loader.shutdownNow(); if(sonic!=null)sonic.release(); }
+    @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused);if(wallpaper!=null)wallpaper.syncAmbient();syncSnowfall(); }
+    @Override protected void onDestroy() { try{unregisterReceiver(packages);}catch(IllegalArgumentException ignored){} if(wallpaper!=null){wallpaper.pauseAmbient();wallpaper.surfaceThread.quitSafely();}super.onDestroy(); handler.removeCallbacksAndMessages(null); loader.shutdownNow();appLoader.shutdownNow(); if(sonic!=null)sonic.release(); }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String look=intent.getStringExtra("luma.daylight");
         if(look!=null&&look.matches("day|night|auto")){daylightOverride=look;if(started)syncDaylight();}
         String demo=intent.getStringExtra("luma.demo");if(demo!=null){Promo.on=demo.equals("promo");if(Promo.on)Promo.start(this);board=null;homePage=0;showPage("home",true);} // board=null: start on the first page
         String inputs=intent.getStringExtra("luma.inputs");if(inputs!=null){InputsWidget.demo=inputs.equals("demo");showPage(page,true);} // arrives while paused
-        if (intent.hasCategory(Intent.CATEGORY_HOME)){selectedPackage="com.google.android.youtube.tv";if(started)homePage=0;showPage("home", true);} // Home pressed on Home: back to the first page
+        if(intent.hasCategory(Intent.CATEGORY_HOME)){
+            selectedPackage="com.google.android.youtube.tv";
+            homePage=0;
+            if(!page.equals("home"))showPage("home",true);
+            else {
+                if(overlay!=null)closeOverlay(true);
+                if(board!=null&&board.index!=0)board.showPage(0);
+                showGreeting();
+                root.post(()->{holdGreeting=true;focusFirst();});
+            }
+        }
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
@@ -143,6 +172,8 @@ public final class MainActivity extends Activity {
     @Override public void dump(String prefix,FileDescriptor fd,PrintWriter writer,String[] args) {
         super.dump(prefix,fd,writer,args);
         if(wallpaper!=null)writer.println(prefix+"Luma ambient: running="+wallpaper.ambientRunning+" ticks="+wallpaper.ambientTicks+" seconds="+wallpaper.ambientSeconds+" style="+wallpaper.requestedStyle+" page="+page);
+        if(wallpaper!=null)writer.println(prefix+"Luma Christmas: enabled="+christmasMode()+" snowVisible="+wallpaper.snowVisible+" snowRunning="+wallpaper.snowRunning+" snowFrames="+wallpaper.snowFrames+" glass="+(wallpaperGlass(wallpaper.requestedStyle)!=null)+" layout="+homeLayout()+" migratedFrom="+prefs.getInt("migrated_wallpaper",-1)+" holidayChoice="+holidayChoice()+" name="+(prefs.getString("name","").isEmpty()?"-":"set")+" holiday="+(holiday(wallpaper.requestedStyle)?HOLIDAYS[wallpaper.requestedStyle-HOLIDAY].name:"-"));
+        writer.println(prefix+"Luma Home artwork: cachedApps="+cachedAppCount+" house="+(houseWidgets==null?"hidden":houseWidgets.previewSource())+" shelfReadyMs="+cachedShelfMillis+" scanMs="+scanMillis+" apps="+scannedApps+" newArt="+loadedArt+" wallpaperMs="+wallpaperMillis+" processToCreateMs="+processMillis+" onCreateMs="+createMillis+" firstDrawMs="+firstDrawMillis);
         if(daylight!=null){long now=System.currentTimeMillis();long[] sun=daylight.times(now);SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US);
             writer.println(prefix+"Luma daylight: zone="+TimeZone.getDefault().getID()+" sunrise="+f.format(new Date(sun[0]))+" sunset="+f.format(new Date(sun[1]))+" day="+daylight.isDay(now)+" next="+f.format(new Date(daylight.nextChange(now)))+" light="+light);}
     }
@@ -155,6 +186,23 @@ public final class MainActivity extends Activity {
     }
     private int px(float value) { return Math.round(value * unit); }
     private boolean motion() { return prefs.getBoolean("motion", true) && ValueAnimator.areAnimatorsEnabled(); }
+    private boolean christmasMode(){return prefs.getBoolean(CHRISTMAS_MODE,false);}
+    private int homeLayout(){return Math.max(FULL_HOME,Math.min(WALLPAPER_ONLY,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
+    private boolean minimalHome(){return page.equals("home")&&homeLayout()==WALLPAPER_ONLY;}
+    private boolean compactHome(){return page.equals("home")&&homeLayout()==THREE_APPS;}
+    private void focusMinimalNavigation(){tabs.get(1).requestFocus();}
+    private int snowChoice(){return Math.max(0,Math.min(SNOW_CHOICES.length-1,prefs.getInt(SNOW,0)));}
+    private boolean snowFalling(){return christmasMode()&&(snowChoice()==0||snowChoice()==1);}
+    private boolean snowOnIcons(){return christmasMode()&&(snowChoice()==0||snowChoice()==2);}
+    /** True while the holiday picker previews pictures: the snow previews with them. */
+    private boolean holidayPicking;
+    /** Snow falls inside the wallpaper's surface, only on holiday pictures that have sky or a window to fall in. */
+    private void syncSnowfall(){
+        if(wallpaper==null)return;
+        HolidayArt art=holidayArt(wallpaper.requestedStyle);
+        boolean show=started&&snowFalling()&&art!=null&&art.snow!=SNOW_NONE&&(holidayPicking||(!page.equals("settings")&&overlay==null));
+        wallpaper.setSnow(show,show&&hasWindowFocus()&&motion());
+    }
     private void sound() { if (prefs.getBoolean("sound", true)) sonic.open(); }
     private void navigationSound(int index) { if(prefs.getBoolean("sound",true))sonic.step((index%6)/5f,lastDirectionX+lastDirectionY); }
     private TextView text(String value, float size, int color, String family) {
@@ -177,7 +225,39 @@ public final class MainActivity extends Activity {
     /** Unfocused glass: frosted white on a pale wallpaper, a faint white veil on dark ones. */
     private int glass(){return light?0x8CFFFFFF:0x1FFFFFFF;}
     private void shadow(TextView t,float radius){if(light)t.setShadowLayer(0,0,0,0);else t.setShadowLayer(px(radius),0,px(1),0x55000000);}
+    /** Test builds before 2.6 listed the holiday pictures among the everyday wallpapers (indices 8–19). A TV that
+     *  chose one keeps it: it becomes Christmas mode's picture, and the everyday wallpaper returns to Silver. Pictures
+     *  that did not ship map to the nearest one that did. */
+    private void migrateHolidayWallpaper(){
+        int saved=prefs.getInt("wallpaper",SILVER);
+        if(saved<WALLPAPERS.length||prefs.contains("migrated_wallpaper"))return;
+        // Chalet, Window, Mountains→Chalet, Home→Window, River, Eiffel→Paris, Paris, Liberty→New York, New York,
+        // Fireplace→City Lights, Alpine Fireside, City Lights.
+        int[] map={0,5,0,5,8,6,6,7,7,3,4,3};
+        int holiday=saved-8<map.length?map[saved-8]:AUTOMATIC;
+        prefs.edit().putInt("migrated_wallpaper",saved).putInt("wallpaper",SILVER).putBoolean(CHRISTMAS_MODE,true).putInt(HOLIDAY_WALLPAPER,holiday).apply();
+    }
+    /** The everyday wallpaper chosen in Settings → Wallpaper. */
     private int wallpaperStyle(){return Math.max(0,Math.min(WALLPAPERS.length-1,prefs.getInt("wallpaper",SILVER)));}
+    /** What Home shows now: the everyday wallpaper, or in Christmas mode the holiday one. */
+    private int homeStyle(){return christmasMode()?holidayStyle():wallpaperStyle();}
+    /** Settings → Holiday wallpaper: a picture, or AUTOMATIC (-1). */
+    private static final int AUTOMATIC=-1;
+    private int holidayChoice(){int saved=prefs.getInt(HOLIDAY_WALLPAPER,AUTOMATIC);return saved>=0&&saved<HOLIDAYS.length?saved:AUTOMATIC;}
+    private int holidayStyle(){int choice=holidayChoice();return HOLIDAY+(choice==AUTOMATIC?automaticHoliday():choice);}
+    /** Automatic: a picture whose subject the current Home layout leaves in view, a different one each day. */
+    private int automaticHoliday(){
+        int layout=homeLayout(),fits;
+        if(layout==WALLPAPER_ONLY)fits=FITS_OPEN;
+        else if(layout==THREE_APPS)fits=house?FITS_THREE:FITS_SIX;
+        else if(layout==SIX_APPS)fits=FITS_SIX;
+        else fits=WidgetBoard.pages(prefs,house,InputsWidget.available(this,prefs)).isEmpty()?FITS_SIX:FITS_FULL;
+        ArrayList<Integer> matches=new ArrayList<>();
+        for(int i=0;i<HOLIDAYS.length;i++)if((HOLIDAYS[i].fits&fits)!=0)matches.add(i);
+        if(matches.isEmpty())return 0;
+        Calendar today=Calendar.getInstance();
+        return matches.get((today.get(Calendar.YEAR)*7+today.get(Calendar.DAY_OF_YEAR))%matches.size());
+    }
     /** Silver shows its light picture between sunrise and sunset and its dark one at night. */
     private int variant(int style){return style==SILVER&&!isDay()?SILVER_NIGHT:style;}
     /** QA: am start -n dev.luma.tv/.MainActivity --es luma.daylight day|night|auto previews either look (not saved). */
@@ -188,11 +268,12 @@ public final class MainActivity extends Activity {
     private void syncDaylight(){
         handler.removeCallbacks(daylightTick);
         if(!started)return;
+        if(!TimeZone.getDefault().getID().equals(daylight.zone()))daylight=new Daylight(this);
         long now=System.currentTimeMillis();
         handler.postDelayed(daylightTick,Math.max(30000,Math.min(3600000,daylight.nextChange(now)-now+2000)));
         if(overlay!=null)return; // the wallpaper picker previews freely; the theme follows once it closes
         wallpaper.update();
-        boolean next=pale(variant(wallpaperStyle()));
+        boolean next=pale(variant(homeStyle()));
         if(next==light)return;
         if(!motion()||sceneTransition){showPage(page,true);return;}
         content.animate().cancel();
@@ -226,9 +307,10 @@ public final class MainActivity extends Activity {
             tab.setFocusable(true); tab.setFocusableInTouchMode(true); tab.setSoundEffectsEnabled(false);
             tab.setOnClickListener(v -> { sound(); showPage(pages[index], true); });
             // One pill slides between tabs; leaving the bar it settles, translucent, on the current page.
-            tab.setOnFocusChangeListener((v, focus) -> { if(focus) moveTabIndicator(true); else tab.post(()->{ if(focusedTab()<0) moveTabIndicator(true); }); });
+            tab.setOnFocusChangeListener((v, focus) -> { if(focus) moveTabIndicator(true); else tab.post(()->{ if(focusedTab()<0)moveTabIndicator(true); }); });
             tab.setOnKeyListener((v,key,e) -> {
                 if (e.getAction()==KeyEvent.ACTION_DOWN && key==KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if(minimalHome()&&pages[index].equals(page)){focusFirst();return true;}
                     View widget=index==0&&board!=null?board.first():null;
                     if (!page.equals(pages[index])) showPage(pages[index], true); else if(widget!=null)widget.requestFocus();else focusFirst();
                     return true;
@@ -243,7 +325,11 @@ public final class MainActivity extends Activity {
         bar.addView(navigation, new FrameLayout.LayoutParams(-2, -1));
         bar.setPadding(px(4),px(2),px(4),px(2)); bar.setBackground(shape(0x1FFFFFFF,22));
         root.addView(bar, pos(-2, 40, 0, 26));
-        bar.post(()->{ bar.setTranslationX((getResources().getDisplayMetrics().widthPixels-bar.getWidth())/2f); moveTabIndicator(false); });
+        bar.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(r-l==or-ol)return;
+            bar.setTranslationX((getResources().getDisplayMetrics().widthPixels-bar.getWidth())/2f);
+            moveTabIndicator(false);
+        });
         clock = text("", 18, 0xF2FFFFFF, "sans-serif-medium"); clock.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL); clock.setLetterSpacing(.01f);
         root.addView(clock, pos(130, 36, 782, 28));
         paintChrome();
@@ -252,12 +338,25 @@ public final class MainActivity extends Activity {
     }
 
     private void discover() {
-        if (loading) return;
+        if(loading){appScanPending=true;return;}
         loading=true;
-        loader.execute(() -> {
+        boolean readCache=!loaded;
+        Map<String,App> reusable=new HashMap<>(appIndex);
+        appLoader.execute(() -> {
+            long scanStart=SystemClock.uptimeMillis();int art=0;
             ArrayList<App> found = new ArrayList<>();
             HashSet<String> seen = new HashSet<>();
             PackageManager pm = getPackageManager();
+            if(readCache){
+                List<App> cached=homeArt.read(pm);
+                for(App app:cached)reusable.put(app.pkg,app);
+                if(!cached.isEmpty())runOnUiThread(()->{
+                    if(isDestroyed())return;
+                    cachedAppCount=cached.size();
+                    applyAppList(cached,false);
+                    cachedShelfMillis=SystemClock.uptimeMillis()-creationStarted;
+                });
+            }
             for (String category : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
                 Intent query = new Intent(Intent.ACTION_MAIN).addCategory(category);
                 for (ResolveInfo info : pm.queryIntentActivities(query, 0)) {
@@ -265,8 +364,11 @@ public final class MainActivity extends Activity {
                     if (pkg.equals(getPackageName()) || Arrays.asList(STOCK_HOMES).contains(pkg) || !seen.add(pkg)) continue;
                     if (pm.getLaunchIntentForPackage(pkg)==null && pm.getLeanbackLaunchIntentForPackage(pkg)==null) continue;
                     try {
-                        App app = new App(); app.pkg=pkg;
-                        app.label=info.loadLabel(pm).toString();
+                        long updated=pm.getPackageInfo(pkg,0).lastUpdateTime;
+                        String label=info.loadLabel(pm).toString();
+                        App known=reusable.get(pkg);
+                        if(known!=null&&known.updatedAt==updated&&known.label.equals(label)){found.add(known);continue;}
+                        App app = new App(); app.pkg=pkg;app.label=label;app.updatedAt=updated;art++;
                         app.icon=bitmap(info.loadIcon(pm), 120, 120);
                         app.color=colorFor(pkg);
                         app.description=descriptionFor(pkg);
@@ -274,18 +376,38 @@ public final class MainActivity extends Activity {
                         Drawable banner=info.activityInfo.applicationInfo.loadBanner(pm);
                         if (banner!=null) app.banner=bitmap(banner, 320, 180);
                         found.add(app);
-                    } catch (RuntimeException ignored) { /* A package can disappear during an update. */ }
+                    } catch (RuntimeException|PackageManager.NameNotFoundException ignored) { /* A package can disappear during an update. */ }
                 }
             }
             Collections.sort(found, (a,b)->a.label.compareToIgnoreCase(b.label));
+            final long took=SystemClock.uptimeMillis()-scanStart;final int newArt=art;
             runOnUiThread(() -> {
+                scanMillis=took;scannedApps=found.size();loadedArt=newArt;
                 if (isDestroyed()) return;
                 loading=false;
-                boolean changed = !loaded || found.size()!=apps.size();
-                if (!changed) for (int i=0;i<found.size();i++) if (!found.get(i).pkg.equals(apps.get(i).pkg)) { changed=true; break; }
-                if (changed) { apps.clear(); apps.addAll(found); HashMap<String,App> index=new HashMap<>(); for(App a:found) index.put(a.pkg,a); appIndex=index; loaded=true; showPage(page, true); }
+                applyAppList(found,true);
+                saveHomeArt();
+                if(appScanPending){appScanPending=false;discover();}
             });
         });
+    }
+
+    private void applyAppList(List<App> found,boolean complete){
+        boolean focus=(!loaded&&tiles.isEmpty())||getCurrentFocus() instanceof Tile;
+        apps.clear();apps.addAll(found);
+        HashMap<String,App> index=new HashMap<>();
+        for(App app:found)index.put(app.pkg,app);
+        appIndex=index;
+        loaded=complete;
+        if(overlay==null&&!page.equals("settings"))renderAppShelf(focus);
+    }
+
+    private void saveHomeArt(){
+        if(!loaded)return;
+        ArrayList<App> favorites=visibleApps(false);
+        LinkedHashSet<App> keep=new LinkedHashSet<>(favorites.subList(0,Math.min(6,favorites.size())));
+        List<App> snapshot=new ArrayList<>(keep);
+        appLoader.execute(()->homeArt.write(snapshot));
     }
 
     private Bitmap bitmap(Drawable drawable, int w, int h) {
@@ -303,7 +425,10 @@ public final class MainActivity extends Activity {
     private ArrayList<App> visibleApps(boolean all) {
         ArrayList<App> result=new ArrayList<>();
         Set<String> hidden=prefs.getStringSet("hidden", Collections.emptySet());
-        for (String id:order()) for (App app:apps) if (app.pkg.equals(id) && (all || !hidden.contains(id))) result.add(app);
+        for(String id:order()){
+            App app=appIndex.get(id);
+            if(app!=null&&(all||!hidden.contains(id)))result.add(app);
+        }
         return result;
     }
 
@@ -317,14 +442,16 @@ public final class MainActivity extends Activity {
         if(board!=null)homePage=board.index;
         content.removeAllViews();houseWidgets=null;board=null;content.setTag(null);
         page=next;homeGreeting=page.equals("home");heroPackage=homeGreeting?"@greeting":"";tiles.clear();
-        light=pale(variant(wallpaperStyle()));paintChrome();
-        clock.setVisibility(prefs.getBoolean("clock", true) ? View.VISIBLE : View.GONE);
+        light=pale(variant(homeStyle()));paintChrome();
+        boolean minimal=minimalHome();
+        tabs.get(0).setVisibility(minimal?View.GONE:View.VISIBLE);
+        clock.setVisibility(!minimal&&prefs.getBoolean("clock", true) ? View.VISIBLE : View.GONE);
         moveTabIndicator(transition);
-        wallpaper.update();wallpaper.rest();wallpaper.syncAmbient();
+        wallpaper.update();wallpaper.rest();wallpaper.syncAmbient();syncSnowfall();
         sceneryShade.animate().cancel();
         sceneryShade.setAlpha(page.equals("settings")?1:0);
         if (page.equals("settings")) { settings(focus); animatePage(previous,transition); return; }
-        boolean home=page.equals("home");
+        boolean home=page.equals("home"), compact=compactHome();
         hero=new FrameLayout(this){@Override public boolean hasOverlappingRendering(){return false;}};
         heroTitle=text(home ? welcome() : "All your apps", 42, ink(0xFF), "sans-serif-medium");
         heroTitle.setLetterSpacing(-.035f); heroTitle.setSingleLine(true); heroTitle.setEllipsize(android.text.TextUtils.TruncateAt.END); shadow(heroTitle,10);
@@ -332,12 +459,16 @@ public final class MainActivity extends Activity {
         heroDescription=text(home ? greetingLine() : "Everything installed on this TV.", 16, ink(0xB3), "sans-serif");
         heroDescription.setSingleLine(true); heroDescription.setEllipsize(android.text.TextUtils.TruncateAt.END); shadow(heroDescription,8); hero.addView(heroDescription,pos(home?392:860,22,1,60));
         // Without widgets, the greeting moves down to sit just above the favourites and the wallpaper stays open above it.
-        ArrayList<ArrayList<String>> layout=home?WidgetBoard.pages(prefs,house,!InputsWidget.list(this).isEmpty()):new ArrayList<>();
+        int homeLayout=homeLayout();
+        ArrayList<ArrayList<String>> layout=home&&homeLayout==FULL_HOME?WidgetBoard.pages(prefs,house,InputsWidget.available(this,prefs)):new ArrayList<>();
         boolean housePage=false;for(ArrayList<String> p:layout)housePage|=p.contains("house");
-        content.addView(hero,pos(864,88,48,home?(!layout.isEmpty()?96:272):100));
+        boolean scenesOnly=home&&house&&(compact||homeLayout==SIX_APPS);
+        content.addView(hero,pos(864,88,48,home?(!layout.isEmpty()||scenesOnly?96:272):100));
+        if(minimal)hero.setVisibility(View.GONE);
         heroKey=home?"@greeting":"";
-        if(home&&housePage){
-            houseWidgets=new HouseWidgets(this,unit,new HouseWidgets.Callbacks(){
+        if(home&&(housePage||scenesOnly)){
+            HouseWidgets.Layout sceneLayout=housePage?HouseWidgets.Layout.MODEL:compact?HouseWidgets.Layout.SCENES_RIGHT:HouseWidgets.Layout.SCENES_LEFT;
+            houseWidgets=new HouseWidgets(this,unit,sceneLayout,new HouseWidgets.Callbacks(){
                 public void up(){tabs.get(0).requestFocus();}
                 public void down(float x){focusNearestTile(x);}
                 public void open(){try{startActivity(new Intent().setComponent(new ComponentName("dev.housecontrol.tv","dev.housecontrol.tv.MainActivity")));overridePendingTransition(0,0);}catch(Exception e){Toast.makeText(MainActivity.this,"Install House Control to connect your home.",Toast.LENGTH_SHORT).show();}}
@@ -347,9 +478,16 @@ public final class MainActivity extends Activity {
                 public boolean motion(){return MainActivity.this.motion();}
                 public String sceneDetail(String id,String name){return MainActivity.this.sceneDetail(id);}
                 public boolean light(){return light;}
-                public void edge(int direction){if(board==null)return;View from=getCurrentFocus(),to=board.flip(direction,from);if(to!=null&&to!=from)to.requestFocus();}
+                public boolean christmasMode(){return snowOnIcons();}
+                public boolean appShelfReady(){return loaded||!tiles.isEmpty();}
+                public void edge(int direction){
+                    if(compact&&direction<0&&!tiles.isEmpty()){tiles.get(tiles.size()-1).requestFocus();return;}
+                    if(board==null)return;View from=getCurrentFocus(),to=board.flip(direction,from);if(to!=null&&to!=from)to.requestFocus();
+                }
             });
-            content.addView(houseWidgets,pos(HouseWidgets.W,HouseWidgets.PAGE_H,0,0));
+            content.addView(houseWidgets,pos(HouseWidgets.W,compact?510:HouseWidgets.PAGE_H,0,0));
+            // Home can be rebuilt while another app is in front (House Control installed meanwhile): it starts quiet.
+            houseWidgets.setActive(started);
         }
         if(home&&!layout.isEmpty()){
             board=new WidgetBoard(this,boardHost,layout,homePage);homePage=board.index;
@@ -360,16 +498,33 @@ public final class MainActivity extends Activity {
         scroll=new ScrollView(this); scroll.setFillViewport(false); scroll.setClipChildren(false); scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false); scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         rows=new LinearLayout(this); rows.setOrientation(LinearLayout.VERTICAL); rows.setClipChildren(false); rows.setClipToPadding(false);
-        rows.setPadding(px(48),px(home?16:10),px(48),px(30));
+        rows.setPadding(px(48),px(home?16:10),compact?0:px(48),px(30));
         scroll.addView(rows,new ScrollView.LayoutParams(-1,-2));
-        content.addView(scroll,pos(960, home ? 150 : 330,0,home ? 388 : 200));
+        content.addView(scroll,pos(compact?516:960, home ? 150 : 330,0,home ? 388 : 200));
+        renderAppShelf(focus);
+        animatePage(previous,transition);
+    }
+
+    private void renderAppShelf(boolean focus){
+        boolean home=page.equals("home"),compact=compactHome();
         ArrayList<App> list=visibleApps(!home);
-        if (!loaded) {
+        if(compact){
+            // The first three favourites, in the order set with Hold OK.
+            while(list.size()>3)list.remove(list.size()-1);
+        }
+        int count=home?Math.min(6,list.size()):list.size();
+        if(count>0&&tiles.size()==count){
+            boolean same=true;
+            for(int i=0;i<count;i++)if(tiles.get(i).app!=list.get(i)){same=false;break;}
+            if(same)return;
+        }
+        for(Tile tile:tiles)tile.movement.stop();
+        rows.removeAllViews();tiles.clear();
+        if (!loaded && list.isEmpty()) {
             rows.addView(text("Finding your apps…",15,ink(0xBB),"sans-serif"));
         } else if (list.isEmpty()) {
             rows.addView(text("Your home is empty. Find your apps in the Apps tab.",15,ink(0xBB),"sans-serif"));
         } else {
-            int count=home ? Math.min(6,list.size()) : list.size();
             for (int start=0;start<count;start+=6) {
                 LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setClipChildren(false); row.setClipToPadding(false); row.setGravity(Gravity.TOP);
@@ -382,8 +537,7 @@ public final class MainActivity extends Activity {
                 rows.addView(row,new LinearLayout.LayoutParams(-1,px(112)));
             }
         }
-        if (focus) root.post(()->{holdGreeting=page.equals("home");focusFirst();});
-        animatePage(previous,transition);
+        if(focus)root.post(()->{holdGreeting=page.equals("home");if(holdGreeting)showGreeting();focusFirst();});
     }
 
     private void animatePage(String previous,boolean transition) {
@@ -416,7 +570,23 @@ public final class MainActivity extends Activity {
         if (!tiles.isEmpty()) tiles.get(0).requestFocus();
     }
     /** Under the greeting: today's date, quietly. */
-    private String greetingLine(){return today();}
+    private String greetingLine(){String season=christmasMode()?season():null;return season==null?today():today()+"  ·  "+season;}
+    /** Christmas mode's line under the greeting: a countdown in Advent, a wish on the day itself. */
+    private String season(){
+        Calendar now=Calendar.getInstance();int month=now.get(Calendar.MONTH),day=now.get(Calendar.DAY_OF_MONTH);
+        if(month==Calendar.JANUARY)return day==1?"Happy New Year":null;
+        if(month==Calendar.DECEMBER&&day==24)return "Christmas Eve";
+        if(month==Calendar.DECEMBER&&day==25)return "Merry Christmas";
+        if(month==Calendar.DECEMBER&&day==31)return "New Year's Eve";
+        Calendar target=(Calendar)now.clone();target.set(Calendar.HOUR_OF_DAY,0);target.set(Calendar.MINUTE,0);target.set(Calendar.SECOND,0);target.set(Calendar.MILLISECOND,0);
+        Calendar midnight=(Calendar)target.clone();
+        boolean christmas=month<Calendar.DECEMBER||day<25;
+        if(christmas)target.set(Calendar.MONTH,Calendar.DECEMBER);else{target.add(Calendar.YEAR,1);target.set(Calendar.MONTH,Calendar.JANUARY);}
+        target.set(Calendar.DAY_OF_MONTH,christmas?25:1);
+        long days=Math.round((target.getTimeInMillis()-midnight.getTimeInMillis())/86400000.0);
+        if(days>40)return null;
+        return (days==1?"1 day":days+" days")+" until "+(christmas?"Christmas":"the New Year");
+    }
     /** "Hello, <name>" with the name saved in Settings, else the build's greeting: "Hello", or LUMA_GREETING /
      *  .local/greeting.txt (see build.sh). */
     private String welcome(){String name=prefs.getString("name","").trim();return name.isEmpty()?getString(R.string.greeting):"Hello, "+name;}
@@ -553,7 +723,15 @@ public final class MainActivity extends Activity {
     /** Slides the tab pill under the focused tab (white), or the current page's tab (glass) when focus is elsewhere. */
     private void moveTabIndicator(boolean animate){
         if(tabIndicator==null||tabs.isEmpty())return;
-        int focused=focusedTab(),index=focused>=0?focused:pageTab();View target=tabs.get(index),row=(View)target.getParent();
+        int focused=focusedTab();
+        if(minimalHome()&&focused<0){
+            if(tabMove!=null)tabMove.cancel();
+            tabIndicator.setVisibility(View.INVISIBLE);
+            for(View tab:tabs)((TextView)tab).setTextColor(ink(0xD9));
+            return;
+        }
+        tabIndicator.setVisibility(View.VISIBLE);
+        int index=focused>=0?focused:pageTab();View target=tabs.get(index),row=(View)target.getParent();
         if(target.getWidth()==0){target.post(()->moveTabIndicator(false));return;}
         final float fromX=tabIndicator.getTranslationX(),toX=row.getLeft()+target.getLeft()-((View)row.getParent()).getPaddingLeft();
         final int fromW=tabIndicator.getLayoutParams().width,toW=target.getWidth(),fromColor=tabColor,toColor=focused>=0?(light?0xFF1D1D1F:0xF5FFFFFF):(light?0xE6FFFFFF:0x24FFFFFF);
@@ -573,12 +751,14 @@ public final class MainActivity extends Activity {
     private FrameLayout overlay;private View overlayReturn;private Runnable overlayCancel;
     private void closeOverlay(boolean cancelled){
         if(overlay==null)return;final FrameLayout o=overlay;overlay=null;Runnable c=overlayCancel;overlayCancel=null;if(cancelled&&c!=null)c.run();
+        syncSnowfall();
         trapFocus(false);
         // A fade's end action is skipped when the animation is cancelled, which left the picker stuck over Home:
         // the closing overlay takes no focus, and is removed on a timer, not by the animation.
         o.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);o.animate().cancel();
         if(motion()){o.animate().alpha(0).setDuration(180).start();root.postDelayed(()->root.removeView(o),200);}else root.removeView(o);
         if(overlayReturn!=null){View r=overlayReturn;overlayReturn=null;root.post(r::requestFocus);}
+        if(!page.equals("settings"))renderAppShelf(false);
     }
     private void trapFocus(boolean on){int mode=on?ViewGroup.FOCUS_BLOCK_DESCENDANTS:ViewGroup.FOCUS_BEFORE_DESCENDANTS;content.setDescendantFocusability(mode);((ViewGroup)nav()).setDescendantFocusability(mode);}
     private FrameLayout openOverlay(int scrim){
@@ -587,6 +767,7 @@ public final class MainActivity extends Activity {
         trapFocus(true); // the page and tabs behind a dialog take no focus while it is open
         overlay=new FrameLayout(this);overlay.setBackgroundColor(scrim);overlay.setClipChildren(false);overlay.setTranslationZ(px(120));
         root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));
+        syncSnowfall();
         if(motion()){overlay.setAlpha(0);overlay.animate().alpha(1).setDuration(220).setInterpolator(ease).start();}
         return overlay;
     }
@@ -624,31 +805,61 @@ public final class MainActivity extends Activity {
         LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);panel.addView(list,pos(140,42,286,200));
         View done=menuRow(list,"Done",false,()->closeOverlay(false));((TextView)done).setGravity(Gravity.CENTER);root.post(done::requestFocus);
     }
-    /** Full-screen wallpaper picker: moving between thumbnails previews each wallpaper live. */
-    private void wallpaperPicker(){
-        final int saved=wallpaperStyle();
+    /** Full-screen wallpaper picker: moving between thumbnails previews each wallpaper live. With holiday=true it
+     *  lists Christmas mode's pictures, Automatic first. */
+    private void wallpaperPicker(boolean holiday){
+        final int count=holiday?HOLIDAYS.length+1:WALLPAPERS.length;
+        final int saved=holiday?holidayChoice()+1:wallpaperStyle();
+        final int settingsRow=holiday?holidayRow:0;
         FrameLayout o=openOverlay(Color.TRANSPARENT);
-        overlayCancel=()->{wallpaper.show(saved);content.animate().alpha(1).setDuration(260).start();nav().animate().alpha(1).setDuration(260).start();sceneryShade.animate().alpha(1).setDuration(260).start();};
+        holidayPicking=holiday;
+        Runnable restore=()->{content.animate().alpha(1).setDuration(260).start();nav().animate().alpha(1).setDuration(260).start();sceneryShade.animate().alpha(1).setDuration(260).start();};
+        overlayCancel=()->{holidayPicking=false;wallpaper.update();restore.run();syncSnowfall();};
         content.animate().alpha(0).setDuration(240).start();nav().animate().alpha(0).setDuration(240).start();sceneryShade.animate().alpha(0).setDuration(300).start();
         View fade=new View(this);fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x00000000,0x99000000,0xE6000000}));o.addView(fade,pos(960,260,0,280));
-        TextView name=text(WALLPAPERS[saved],34,Color.WHITE,"sans-serif-medium");name.setLetterSpacing(-.02f);name.setShadowLayer(px(10),0,px(1),0x66000000);o.addView(name,pos(600,44,48,338));
-        TextView hint=text("OK to choose  ·  Back to keep the current one",13,0xB3FFFFFF,"sans-serif");o.addView(hint,pos(600,20,49,386));
-        LinearLayout row=new LinearLayout(this);row.setClipChildren(false);row.setClipToPadding(false);o.addView(row,pos(864,80,48,430));
+        java.util.function.IntFunction<String> title=i->holiday?(i==0?"Automatic":HOLIDAYS[i-1].name):WALLPAPERS[i];
+        java.util.function.IntUnaryOperator style=i->holiday?(i==0?HOLIDAY+automaticHoliday():HOLIDAY+i-1):i;
+        TextView name=text(title.apply(saved),34,Color.WHITE,"sans-serif-medium");name.setLetterSpacing(-.02f);name.setShadowLayer(px(10),0,px(1),0x66000000);o.addView(name,pos(700,44,48,338));
+        String defaultHint="OK to choose  ·  Back to keep the current one";
+        TextView hint=text(defaultHint,13,0xB3FFFFFF,"sans-serif");hint.setSingleLine(true);o.addView(hint,pos(800,20,49,386));
+        HorizontalScrollView strip=new HorizontalScrollView(this);
+        strip.setHorizontalScrollBarEnabled(false);strip.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        strip.setFocusable(false);strip.setFillViewport(false);o.addView(strip,pos(874,88,43,415));
+        LinearLayout row=new LinearLayout(this);row.setClipChildren(false);row.setClipToPadding(false);
+        row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(px(10),0,px(10),0);
+        strip.addView(row,new HorizontalScrollView.LayoutParams(-2,-1));
         ArrayList<View> cells=new ArrayList<>();
-        for(int i=0;i<WALLPAPERS.length;i++){
+        for(int i=0;i<count;i++){
             final int index=i;
             FrameLayout cell=new FrameLayout(this);cell.setFocusable(true);cell.setFocusableInTouchMode(true);cell.setSoundEffectsEnabled(false);cell.setClipToOutline(true);
+            cell.setContentDescription(title.apply(i));cell.setSelected(i==saved);
             cell.setBackground(shape(0xFF101521,12));
-            ImageView img=new ImageView(this);img.setScaleType(ImageView.ScaleType.CENTER_CROP);img.setImageResource(THUMBS[i]);cell.addView(img,new FrameLayout.LayoutParams(-1,-1));
+            ImageView img=new ImageView(this);img.setScaleType(ImageView.ScaleType.CENTER_CROP);img.setImageResource(wallpaperThumb(style.applyAsInt(i)));cell.addView(img,new FrameLayout.LayoutParams(-1,-1));
+            if(holiday&&i==0){
+                // Automatic shows today's picture under a frosted label.
+                View veil=new View(this);veil.setBackgroundColor(0x73000000);cell.addView(veil,new FrameLayout.LayoutParams(-1,-1));
+                TextView auto=text("Auto",13,Color.WHITE,"sans-serif-medium");auto.setGravity(Gravity.CENTER);cell.addView(auto,new FrameLayout.LayoutParams(-1,-1));
+            }
             GradientDrawable ring=shape(Color.TRANSPARENT,12);ring.setStroke(px(1.5f),i==saved?0xCCFFFFFF:0x33FFFFFF);cell.setForeground(ring);
             cell.setOnFocusChangeListener((v,f)->{
                 GradientDrawable r=shape(Color.TRANSPARENT,12);r.setStroke(px(f?2:1.5f),f?Color.WHITE:index==saved?0xCCFFFFFF:0x33FFFFFF);cell.setForeground(r);cell.setElevation(px(f?18:2));
                 cell.animate().cancel();float s=f?1.16f:1;if(motion())cell.animate().scaleX(s).scaleY(s).translationY(f?-px(4):0).setDuration(420).setInterpolator(spring).start();else{cell.setScaleX(s);cell.setScaleY(s);}
-                if(f){name.setText(WALLPAPERS[index]);wallpaper.show(index);navigationSound(index);}
+                if(f){name.setText(title.apply(index));wallpaper.show(style.applyAsInt(index));navigationSound(index);
+                    hint.setText(holiday&&index==0?"Today: "+HOLIDAYS[automaticHoliday()].name+"  ·  Matches your Home layout, a new picture every day":defaultHint);
+                    strip.scrollTo(cell.getLeft()+cell.getWidth()/2-strip.getWidth()/2,0);}
             });
-            cell.setOnClickListener(v->{sound();prefs.edit().putInt("wallpaper",index).apply();overlayCancel=null;closeOverlay(false);
-                content.animate().alpha(1).setDuration(260).start();nav().animate().alpha(1).setDuration(260).start();sceneryShade.animate().alpha(1).setDuration(260).start();showPage("settings",false);controlsFocus(0);});
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(px(100),px(56));if(i>0)lp.leftMargin=px(9);row.addView(cell,lp);cells.add(cell);
+            cell.setOnKeyListener((v,key,event)->{
+                if(event.getAction()!=KeyEvent.ACTION_DOWN||(key!=KeyEvent.KEYCODE_DPAD_LEFT&&key!=KeyEvent.KEYCODE_DPAD_RIGHT))return false;
+                int next=index+(key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1);
+                if(next>=0&&next<cells.size())cells.get(next).requestFocus();
+                return true;
+            });
+            cell.setOnClickListener(v->{sound();
+                if(holiday)prefs.edit().putInt(HOLIDAY_WALLPAPER,index==0?AUTOMATIC:index-1).apply();else prefs.edit().putInt("wallpaper",index).apply();
+                holidayPicking=false;overlayCancel=null;closeOverlay(false);restore.run();showPage("settings",false);controlsFocus(settingsRow);});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(px(96),px(54));
+            if(i>0)lp.leftMargin=px(9);
+            row.addView(cell,lp);cells.add(cell);
         }
         root.post(()->cells.get(saved).requestFocus());
     }
@@ -737,7 +948,7 @@ public final class MainActivity extends Activity {
     private boolean sceneApplied(String id){
         String pkg=sceneApp(id);if(pkg.isEmpty()||sceneTransition)return false;App target=null;for(App app:apps)if(app.pkg.equals(pkg))target=app;
         if(target==null){Toast.makeText(this,"The scene app is not installed.",Toast.LENGTH_SHORT).show();return false;}
-        final App selected=target;if(!motion()||houseWidgets==null){launch(selected);return false;}
+        final App selected=target;if(!motion()||houseWidgets==null||!houseWidgets.canAnimatePortal()){launch(selected);return false;}
         sceneTransition=true;content.setTranslationZ(px(40));
         sceneVeil=new View(this);sceneVeil.setBackgroundColor(Color.BLACK);sceneVeil.setAlpha(0);sceneVeil.setFocusable(true);sceneVeil.setFocusableInTouchMode(true);sceneVeil.setOnKeyListener((v,k,e)->true);sceneVeil.setTranslationZ(px(200));root.addView(sceneVeil,new FrameLayout.LayoutParams(-1,-1));sceneVeil.requestFocus();
         final int flight=1500;
@@ -760,16 +971,17 @@ public final class MainActivity extends Activity {
 
     private void appMenu(App app) {
         Set<String> hidden=new HashSet<>(prefs.getStringSet("hidden",Collections.emptySet()));
-        String[] choices={"Open", "Move to first position", "Move left", "Move right", hidden.contains(app.pkg) ? "Show on Home" : "Hide from Home", "App info"};
+        String[] choices=new String[]{"Open","Move to first position","Move left","Move right",hidden.contains(app.pkg)?"Show on Home":"Hide from Home","App info"};
         menu(app.label,choices,-1,index-> {
             if (index==0) { launch(app); return; }
+            if (index==5) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:"+app.pkg))); return; }
             ArrayList<String> ids=order(); int current=ids.indexOf(app.pkg);
             if (index==1) { ids.remove(app.pkg); ids.add(0,app.pkg); hidden.remove(app.pkg); }
             if (index==2 && current>0) Collections.swap(ids,current,current-1);
             if (index==3 && current<ids.size()-1) Collections.swap(ids,current,current+1);
             if (index==4) { if (hidden.contains(app.pkg)) hidden.remove(app.pkg); else hidden.add(app.pkg); }
-            if (index==5) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:"+app.pkg))); return; }
             prefs.edit().putString("order",String.join(",",ids)).putStringSet("hidden",hidden).apply();
+            saveHomeArt();
             selectedPackage=app.pkg;showPage(page,true);
         });
     }
@@ -803,16 +1015,33 @@ public final class MainActivity extends Activity {
         int wp=wallpaperStyle();
         ArrayList<View> controls=new ArrayList<>();
         caption(list,"Appearance",true);
-        controls.add(option(list,"Wallpaper",()->WALLPAPERS[wallpaperStyle()],null,this::wallpaperPicker,
-            ()->preview(THUMBS[wallpaperStyle()],WALLPAPERS[wallpaperStyle()],"Eight wallpapers, from silver silk to the Milky Way. Silver is light by day and dark after sunset.")));
+        controls.add(option(list,"Wallpaper",()->WALLPAPERS[wallpaperStyle()],null,()->wallpaperPicker(false),
+            ()->preview(THUMBS[wallpaperStyle()],WALLPAPERS[wallpaperStyle()],christmasMode()?"Your everyday wallpaper. While Christmas mode is on, Home shows a holiday picture instead, and this one returns when it ends.":WALLPAPER_DESCRIPTION)));
         controls.add(option(list,"Your name",()->{String n=prefs.getString("name","").trim();return n.isEmpty()?"Add":n;},null,this::nameEditor,
             ()->preview(0,"Your name","Home greets you by name. It is saved only on this TV.")));
         controls.add(option(list,"Clock",null,"clock",()->{},()->preview(0,"Clock","Shows the time in the top-right corner of every page.")));
+        caption(list,"Christmas",false);
+        int christmasRow=controls.size();
+        controls.add(option(list,"Christmas mode",null,CHRISTMAS_MODE,()->{showPage("settings",false);controlsFocus(christmasRow);},
+            ()->preview(christmasMode()?wallpaperThumb(holidayStyle()):HOLIDAYS[0].thumb,"Christmas mode","A holiday wallpaper, falling snow and a countdown to Christmas. Your own wallpaper comes back when you turn it off.")));
+        if(christmasMode()){
+            holidayRow=controls.size();
+            controls.add(option(list,"Holiday wallpaper",()->holidayChoice()==AUTOMATIC?"Automatic":HOLIDAYS[holidayChoice()].name,null,()->wallpaperPicker(true),
+                ()->preview(wallpaperThumb(holidayStyle()),holidayChoice()==AUTOMATIC?"Automatic · "+HOLIDAYS[holidayStyle()-HOLIDAY].name:HOLIDAYS[holidayChoice()].name,
+                    holidayChoice()==AUTOMATIC?"Picks a picture that fits your Home layout, so nothing covers it, and a new one every day.":"Choose Automatic for a picture that fits your Home layout, new every day.")));
+            int snowRow=controls.size();
+            controls.add(option(list,"Snow",()->SNOW_CHOICES[snowChoice()],null,()->menu("Snow",SNOW_CHOICES,snowChoice(),choice->{
+                    prefs.edit().putInt(SNOW,choice).apply();showPage("settings",false);controlsFocus(snowRow);}),
+                ()->preview(0,"Snow","Soft snow falls behind the interface (and only outside the window on indoor pictures), and dusts your icons and scenes.")));
+        }
         caption(list,"Motion and sound",false);
         controls.add(option(list,"Fluid motion",null,"motion",()->{},()->preview(0,"Fluid motion","Springy focus, depth and the 3D flight into your TV. Turn off for a calmer, simpler screen.")));
         controls.add(option(list,"Living wallpaper",null,"ambient",()->wallpaper.syncAmbient(),()->preview(THUMBS[wallpaperStyle()],"Living wallpaper","Clouds drift and water moves very slowly. Pauses whenever an app is open.")));
         controls.add(option(list,"Navigation sounds",null,"sound",()->{},()->preview(0,"Navigation sounds","Soft, quiet feedback as you move and open apps.")));
         caption(list,"Home",false);
+        int layoutRow=controls.size();
+        controls.add(option(list,"Home layout",()->homeLayouts()[homeLayout()],null,()->chooseHomeLayout(layoutRow),
+            ()->preview(0,"Home layout","Choose which apps and scenes appear on Home. Apps and Settings stay available in the simplest layout.")));
         widgetsRow=controls.size();
         controls.add(option(list,"Home widgets",this::widgetSummary,null,this::widgetEditor,
             ()->preview(0,"Home widgets","Choose what Home shows above your apps — "+(house?"Smart Home, ":"")+"Up Next, Weather, "+(InputsWidget.count>0?"Inputs, ":"")+"Now Playing and Control — and their order. Left and Right turn the pages.")));
@@ -829,14 +1058,14 @@ public final class MainActivity extends Activity {
         controls.add(option(list,"Support the author",()->"",null,this::supportScreen,()->preview(0,"Support the author","Luma is free and has no ads. A tip in crypto helps it grow.")));
         controls.add(option(list,"About Luma",()->"",null,this::aboutScreen,()->preview(0,"About Luma","Version "+version()+" · made by "+about("author"))));
         content.setTag(controls);
-        preview(THUMBS[wp],WALLPAPERS[wp],"Eight wallpapers, from silver silk to the Milky Way. Silver is light by day and dark after sunset.");
+        preview(THUMBS[wp],WALLPAPERS[wp],WALLPAPER_DESCRIPTION);
         if (focus) root.post(()->controls.get(0).requestFocus());
     }
     private void caption(LinearLayout list,String label,boolean first){
         TextView c=text(label,13,ink(0x99),"sans-serif-medium");c.setPadding(px(10),0,0,0);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,px(20));lp.topMargin=px(first?0:12);lp.bottomMargin=px(6);list.addView(c,lp);
     }
-    private ScrollView settingsScroll;private ValueAnimator settingsGlide;private int widgetsRow,locationRow;
+    private ScrollView settingsScroll;private ValueAnimator settingsGlide;private int widgetsRow,locationRow,holidayRow;
     /** Scrolls the settings list so the focused row, with room for its lift and shadow (and its group's caption
      *  above the first row of a group), clears the faded edges. */
     private void reveal(View row){
@@ -853,7 +1082,7 @@ public final class MainActivity extends Activity {
         settingsGlide=ValueAnimator.ofInt(y,target);settingsGlide.setDuration(420);settingsGlide.setInterpolator(ease);
         settingsGlide.addUpdateListener(a->sv.scrollTo(0,(int)a.getAnimatedValue()));settingsGlide.start();
     }
-    private String widgetSummary(){boolean inputs=!InputsWidget.list(this).isEmpty();int n=0;for(String id:WidgetBoard.IDS)if(WidgetBoard.on(prefs,id)&&(house||!id.equals("house"))&&(inputs||!id.equals("inputs")))n++;return n==0?"Off":n+" on";}
+    private String widgetSummary(){boolean inputs=InputsWidget.available(this,prefs);int n=0;for(String id:WidgetBoard.IDS)if(WidgetBoard.on(prefs,id)&&(house||!id.equals("house"))&&(inputs||!id.equals("inputs")))n++;return n==0?"Off":n+" on";}
     private int unitIndex(){String u=prefs.getString("temp_unit","auto");return u.equals("c")?1:u.equals("f")?2:0;}
     private void temperatureMenu(){
         menu("Temperature",new String[]{"Automatic","Celsius","Fahrenheit"},unitIndex(),choice->{
@@ -1063,7 +1292,13 @@ public final class MainActivity extends Activity {
         }
     }
     @SuppressWarnings("unchecked") private void controlsFocus(int i) { root.post(()-> { Object tag=content.getTag(); if(tag instanceof ArrayList) ((ArrayList<View>)tag).get(i).requestFocus(); }); }
-    /** A settings row: either a value with a chevron, or an Apple-style switch bound to a preference. */
+    private void chooseHomeLayout(int settingsRow){
+        menu("Home layout",homeLayouts(),homeLayout(),index->{
+            prefs.edit().putInt(HOME_LAYOUT,index).apply();showPage("settings",false);controlsFocus(settingsRow);
+        });
+    }
+    private boolean settingEnabled(String key){return key.equals("motion")?motion():prefs.getBoolean(key,!key.equals(CHRISTMAS_MODE));}
+    /** A settings row: either a value with a chevron, or a switch bound to a preference. */
     private View option(LinearLayout parent,String title,java.util.function.Supplier<String> value,String toggle,Runnable action,Runnable onFocus) {
         FrameLayout row=new FrameLayout(this);row.setFocusable(true);row.setFocusableInTouchMode(true);row.setSoundEffectsEnabled(false);
         TextView name=text(title,15,Color.WHITE,"sans-serif-medium");row.addView(name,pos(300,20,18,12));
@@ -1073,12 +1308,12 @@ public final class MainActivity extends Activity {
         if(toggle!=null){row.addView(track,pos(40,24,418,9));row.addView(knob,pos(20,20,420,11));}
         Runnable paint=()->{boolean f=row.hasFocus();row.setBackground(shape(f?0xFAFFFFFF:light?0x8CFFFFFF:0x14FFFFFF,14));name.setTextColor(f?0xFF111827:ink(0xFF));
             if(detail!=null)detail.setTextColor(f?0xFF5B6472:ink(0x99));
-            if(toggle!=null){boolean on=toggle.equals("motion")?motion():prefs.getBoolean(toggle,true);track.setBackground(shape(on?0xFF34C759:f||light?0x2E111827:0x33FFFFFF,12));knob.setBackground(shape(Color.WHITE,10));knob.setElevation(px(1.5f));
+            if(toggle!=null){boolean on=settingEnabled(toggle);row.setSelected(on);track.setBackground(shape(on?0xFF34C759:f||light?0x2E111827:0x33FFFFFF,12));knob.setBackground(shape(Color.WHITE,10));knob.setElevation(px(1.5f));
                 float x=on?px(16):0;knob.animate().cancel();if(motion())knob.animate().translationX(x).setDuration(260).setInterpolator(spring).start();else knob.setTranslationX(x);}};
         paint.run();
         row.setOnFocusChangeListener((v,f)->{paint.run();row.animate().cancel();if(motion())row.animate().scaleX(f?1.02f:1).scaleY(f?1.02f:1).setDuration(300).setInterpolator(spring).start();else{row.setScaleX(1);row.setScaleY(1);}row.setElevation(px(f?10:0));if(f){onFocus.run();navigationSound(parent.indexOfChild(row));reveal(row);}});
         row.setOnClickListener(v->{sound();
-            if(toggle!=null){boolean on=toggle.equals("motion")?motion():prefs.getBoolean(toggle,true);prefs.edit().putBoolean(toggle,!on).apply();
+            if(toggle!=null){boolean on=settingEnabled(toggle);prefs.edit().putBoolean(toggle,!on).apply();
                 if(toggle.equals("clock"))clock.setVisibility(!on?View.VISIBLE:View.GONE);paint.run();}
             action.run();});
         row.setContentDescription(title);
@@ -1088,6 +1323,7 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed() {
         if (overlay!=null) { closeOverlay(true); return; }
         if (!page.equals("home")) showPage("home",true);
+        else if(minimalHome()){if(focusedTab()>=0&&!tiles.isEmpty())focusFirst();else focusMinimalNavigation();}
         else if (board!=null && board.index>0) {board.showPage(0);tabs.get(0).requestFocus();}
         else if (scroll!=null && scroll.getScrollY()>0) {scroll.smoothScrollTo(0,0);if(!tiles.isEmpty())tiles.get(0).requestFocus();}
         else tabs.get(0).requestFocus();
@@ -1109,6 +1345,10 @@ public final class MainActivity extends Activity {
             face=new FrameLayout(MainActivity.this);GradientDrawable faceBg=shape(app.color,16);faceBg.setStroke(Math.max(1,px(.6f)),0x1FFFFFFF);face.setBackground(faceBg);face.setClipToOutline(true);face.setElevation(px(2));face.setCameraDistance(px(900));
             art=new Art(app);face.addView(art,new FrameLayout.LayoutParams(-1,-1));
             light=new Shine();light.setAlpha(0);face.addView(light,new FrameLayout.LayoutParams(-1,-1));
+            if(snowOnIcons()){
+                View snow=new View(MainActivity.this);snow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                snow.setBackground(new SnowCap(false,app.pkg.hashCode()));face.addView(snow,new FrameLayout.LayoutParams(-1,-1));
+            }
             rim=shape(Color.TRANSPARENT,16);rim.setStroke(px(1.2f),0xF0FFFFFF);rim.setAlpha(0);face.setForeground(rim);
             addView(face,pos(132,76,0,0));
             label=text(app.label,13.5f,ink(0xFF),"sans-serif-medium");label.setGravity(Gravity.CENTER);label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);label.setAlpha(0);shadow(label,6);
@@ -1132,10 +1372,14 @@ public final class MainActivity extends Activity {
                     movement.press(e.getAction()==KeyEvent.ACTION_DOWN);return false;
                 }
                 if(e.getAction()!=KeyEvent.ACTION_DOWN) return false;
+                if(compactHome()&&key==KeyEvent.KEYCODE_DPAD_RIGHT&&index==tiles.size()-1&&houseWidgets!=null){
+                    houseWidgets.focusFirstScene();return true;
+                }
                 if(key==KeyEvent.KEYCODE_DPAD_UP && index<6){
+                    if(minimalHome()){focusMinimalNavigation();return true;}
                     int[] l=new int[2];getLocationOnScreen(l);float x=l[0]+getWidth()/2f;
                     View above=!page.equals("home")||board==null?null:board.onHouse()?null:board.nearest(x);
-                    if(page.equals("home")&&board!=null&&board.onHouse()&&houseWidgets!=null)houseWidgets.focusNearest(x);
+                    if(page.equals("home")&&!compactHome()&&houseWidgets!=null&&(board==null||board.onHouse()))houseWidgets.focusNearest(x);
                     else if(above!=null)above.requestFocus();else tabs.get(pageTab()).requestFocus();
                     return true;}
                 int next=-1;
@@ -1271,9 +1515,24 @@ public final class MainActivity extends Activity {
             if(blend>=1){sky.drawSurface();terrain.drawSurface();ambientTicks++;}
             handler.postDelayed(this,100);
         }};
+        /** Christmas snow: drawn by the sky surface, ticking at 30 fps only while visible and animated. */
+        final Snowfall snow=new Snowfall(unit);
+        final RectF snowArea=new RectF();
+        volatile boolean snowVisible;boolean snowRunning;volatile double snowSeconds;long lastSnowTick,snowFrames;
+        private final Runnable snowTick=new Runnable(){public void run(){
+            if(!snowRunning)return;
+            long now=SystemClock.uptimeMillis();snowSeconds+=Math.min(.1,(now-lastSnowTick)/1000.0);lastSnowTick=now;
+            sky.drawSurface();snowFrames++;
+            handler.postDelayed(this,33);
+        }};
+        void setSnow(boolean visible,boolean animate){
+            boolean redraw=visible!=snowVisible;snowVisible=visible;
+            if(animate!=snowRunning){snowRunning=animate;handler.removeCallbacks(snowTick);if(animate){lastSnowTick=SystemClock.uptimeMillis();handler.post(snowTick);}}
+            if(redraw&&!animate)sky.drawSurface();
+        }
         Bitmap skySource, terrainSource;
-        int requestedStyle=-1;
-        volatile float blend=1;
+        volatile int requestedStyle=-1;
+        volatile float blend=1;boolean firstScene=true;
         ValueAnimator sceneTransition;
         Wallpaper() {
             super(MainActivity.this);
@@ -1292,6 +1551,7 @@ public final class MainActivity extends Activity {
             update();
         }
         void follow(int index) {
+            if(wallpaperFixed(requestedStyle)){rest();return;}
             skyTrack.animate().cancel();terrain.animate().cancel();
             float position=(index%6-2.5f)/2.5f;
             float arc=1-position*position;
@@ -1305,7 +1565,7 @@ public final class MainActivity extends Activity {
             skyTrack.setTranslationX(0);skyTrack.setTranslationY(0);terrain.setTranslationX(0);terrain.setTranslationY(0);
         }
         private boolean ambientEligible() {
-            return started && hasWindowFocus() && !page.equals("settings") && requestedStyle!=2
+            return started && hasWindowFocus() && !page.equals("settings") && requestedStyle!=2 && !wallpaperFixed(requestedStyle)
                 && motion() && prefs.getBoolean("ambient",true) && sky.scene!=null && terrain.scene!=null;
         }
         void syncAmbient() {
@@ -1313,7 +1573,7 @@ public final class MainActivity extends Activity {
                 if(!ambientRunning){ambientRunning=true;lastAmbientTick=SystemClock.uptimeMillis();handler.postDelayed(ambientTick,100);}
             } else {
                 pauseAmbient();
-                if(!motion() || !prefs.getBoolean("ambient",true) || requestedStyle==2) {
+                if(!motion() || !prefs.getBoolean("ambient",true) || requestedStyle==2 || wallpaperFixed(requestedStyle)) {
                     cloudX=0;cloudY=0;sky.drawSurface();terrain.drawSurface();
                 }
             }
@@ -1337,6 +1597,11 @@ public final class MainActivity extends Activity {
                 // A white veil behind the greeting and the favourites keeps dark text crisp on the pale silk.
                 paint.setShader(new LinearGradient(0,0,width*.75f,0,new int[]{0x8CF6F6F8,0x33F6F6F8,0x00F6F6F8},new float[]{0,.5f,1},Shader.TileMode.CLAMP));c.drawRect(0,0,width,height,paint);
                 paint.setShader(new LinearGradient(0,0,0,height,new int[]{0x00F2F2F5,0x00F2F2F5,0x59F2F2F5},new float[]{0,.55f,1},Shader.TileMode.CLAMP));c.drawRect(0,0,width,height,paint);
+            } else if(holiday(style)) {
+                // These compositions already reserve dark areas for the greeting and widgets; a light veil on the
+                // left keeps the greeting and scene labels crisp over lit windows and lamps.
+                paint.setShader(new LinearGradient(0,0,width,0,new int[]{0x73000000,0x2E000000,0x00000000},new float[]{0,.36f,.62f},Shader.TileMode.CLAMP));c.drawRect(0,0,width,height,paint);
+                paint.setShader(new LinearGradient(0,0,0,height,new int[]{0x00000000,0x00000000,0x99000000},new float[]{0,.67f,1},Shader.TileMode.CLAMP));c.drawRect(0,0,width,height,paint);
             } else {
                 // Silver's night picture is neutral graphite: its shading is black, not the blue of the older scenes.
                 int tint=style>=SILVER?0x000000:0x080D18;
@@ -1345,7 +1610,7 @@ public final class MainActivity extends Activity {
             }
             return result;
         }
-        void update(){show(wallpaperStyle());}
+        void update(){show(homeStyle());}
         /** Fill under the picture: pale silver, graphite, or the night blue of the original scenes. */
         int base(int style){return pale(style)?0xFFE4E5E8:style>=SILVER?0xFF0B0B0D:0xFF080C14;}
         /** Shows a wallpaper without saving it (the picker previews live). Silver resolves to its day or night picture. */
@@ -1353,14 +1618,17 @@ public final class MainActivity extends Activity {
             final int style=variant(choice);
             if(requestedStyle==style)return;
             requestedStyle=style;
+            syncSnowfall();
+            if(wallpaperFixed(style)){rest();cloudX=0;cloudY=0;}
             final int width=getResources().getDisplayMetrics().widthPixels;
             final int height=getResources().getDisplayMetrics().heightPixels;
             loader.execute(()-> {
+                if(requestedStyle!=style)return;
                 Bitmap back,front;
                 if(style>=3) {
                     // Photographic and rendered wallpapers: one full-height layer, no cut-out terrain.
                     BitmapFactory.Options full=new BitmapFactory.Options();full.inPreferredConfig=Bitmap.Config.ARGB_8888;
-                    Bitmap photo=BitmapFactory.decodeResource(getResources(),PHOTOS[Math.min(PHOTOS.length-1,style-3)],full);
+                    Bitmap photo=BitmapFactory.decodeResource(getResources(),holiday(style)?holidayArt(style).photo:PHOTOS[style-3],full);
                     back=compose(photo,style,false,width,height);photo.recycle();
                     front=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
                 } else {
@@ -1374,18 +1642,21 @@ public final class MainActivity extends Activity {
                 }
                 runOnUiThread(()->{
                     if(isDestroyed() || requestedStyle!=style){back.recycle();front.recycle();return;}
+                    if(wallpaperMillis==0)wallpaperMillis=SystemClock.uptimeMillis()-creationStarted;
                     // Photos and renders have no cut-out terrain: drop its full-screen surface (about 28 MB of buffers).
                     terrain.setVisibility(style>=3?View.GONE:View.VISIBLE);
                     FrameLayout.LayoutParams track=(FrameLayout.LayoutParams)skyTrack.getLayoutParams();int depth=style>=3?getResources().getDisplayMetrics().heightPixels+px(60):px(220)+px(30);
                     if(track.height!=depth){track.height=depth;skyTrack.setLayoutParams(track);}
                     if(sceneTransition!=null)sceneTransition.cancel();
                     sky.previous=sky.scene;terrain.previous=terrain.scene;sky.scene=back;terrain.scene=front;
-                    if(sky.previous!=null && motion()) {
+                    // The very first picture fades in over the base colour instead of popping in after Home has drawn.
+                    if(motion() && (sky.previous!=null || firstScene)) {
+                        firstScene=false;
                         sceneTransition=ValueAnimator.ofFloat(0,1);sceneTransition.setDuration(420);sceneTransition.setInterpolator(ease);
                         sceneTransition.addUpdateListener(a->{blend=(float)a.getAnimatedValue();sky.drawSurface();terrain.drawSurface();});
                         sceneTransition.addListener(new AnimatorListenerAdapter(){@Override public void onAnimationEnd(Animator a){sky.previous=null;terrain.previous=null;blend=1;sky.drawSurface();terrain.drawSurface();}});
-                        sceneTransition.start();
-                    } else {sky.previous=null;terrain.previous=null;blend=1;sky.drawSurface();terrain.drawSurface();}
+                        blend=0;sceneTransition.start();
+                    } else {firstScene=false;sky.previous=null;terrain.previous=null;blend=1;sky.drawSurface();terrain.drawSurface();}
                     syncAmbient();
                 });
             });
@@ -1422,7 +1693,7 @@ public final class MainActivity extends Activity {
                     if(previous!=null && blend<1) {
                         paint.setAlpha(Math.round(255*(1-blend)));c.drawBitmap(previous,null,bounds,paint);
                         paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));paint.setAlpha(Math.round(255*blend));
-                    }
+                    } else if(blend<1) paint.setAlpha(Math.round(255*blend));
                     if(scene!=null) {
                         if(foreground && ambientRunning && previous==null && blend>=1 && requestedStyle<2) {
                             if(water==null || waterWidth!=c.getWidth() || waterHeight!=(int)bounds.height()) {
@@ -1432,17 +1703,56 @@ public final class MainActivity extends Activity {
                         } else c.drawBitmap(scene,null,bounds,paint);
                     }
                     paint.setXfermode(null);paint.setAlpha(255);
+                    HolidayArt art=holidayArt(requestedStyle);
+                    if(!foreground&&snowVisible&&art!=null&&art.snow!=SNOW_NONE){
+                        if(art.snow==SNOW_GLASS)snowArea.set(art.glass.left*bounds.width(),art.glass.top*bounds.height(),art.glass.right*bounds.width(),art.glass.bottom*bounds.height());
+                        else snowArea.set(bounds);
+                        snow.draw(c,snowArea,snowSeconds,art.snow==SNOW_GLASS);
+                    }
                 } catch(IllegalStateException|IllegalArgumentException ignored){/* Surface may disappear while the TV sleeps. */}
                 finally{if(c!=null)try{getHolder().unlockCanvasAndPost(c);}catch(RuntimeException ignored){}}
             }
         }
     }
+    private static final String WALLPAPER_DESCRIPTION="Choose a background for Home. Silver is light by day and dark after sunset.";
     static final String[] WALLPAPERS={"Fjord","Dusk","Graphite","Milky Way","Calm Sea","Dawn","Silk","Silver"};
     /** Silver is one choice with two pictures: SILVER by day, SILVER_NIGHT after sunset (see variant()). */
-    static final int SILVER=7,SILVER_NIGHT=8;
+    static final int SILVER=7,SILVER_NIGHT=WALLPAPERS.length;
     static final int[] PHOTOS={R.drawable.wp_milkyway,R.drawable.wp_sea,R.drawable.wp_dawn,R.drawable.wp_silk,R.drawable.wp_silver_day,R.drawable.wp_silver_night};
-    static final int[] THUMBS={R.drawable.thumb_0,R.drawable.thumb_1,R.drawable.thumb_2,R.drawable.thumb_3,R.drawable.thumb_4,R.drawable.thumb_5,R.drawable.thumb_6,R.drawable.thumb_7};
-    static final class App {String pkg,label,description,tag;Bitmap icon,banner;int color;}
+    static final int[] THUMBS={R.drawable.thumb_0,R.drawable.thumb_1,R.drawable.thumb_2,R.drawable.thumb_3,R.drawable.thumb_4,
+        R.drawable.thumb_5,R.drawable.thumb_6,R.drawable.thumb_7};
+
+    /** Christmas mode's own wallpapers. They never replace the everyday one: turning the mode off brings it back. */
+    static final int HOLIDAY=32;
+    static boolean holiday(int style){return style>=HOLIDAY;}
+    /** Where snow may fall on a picture: everywhere, only behind a window's glass, or nowhere (an interior). */
+    static final int SNOW_SKY=0,SNOW_GLASS=1,SNOW_NONE=2;
+    /** Which Home layouts leave the picture's subject in view; Automatic picks among them. */
+    static final int FITS_FULL=1,FITS_SIX=2,FITS_THREE=4,FITS_OPEN=8;
+    static final class HolidayArt {
+        final String name;final int photo,thumb,snow,fits;final RectF glass;
+        HolidayArt(String name,int photo,int thumb,int snow,RectF glass,int fits){this.name=name;this.photo=photo;this.thumb=thumb;this.snow=snow;this.glass=glass;this.fits=fits;}
+    }
+    // Glass rectangles: safe areas inside each window, normalised to the photograph before display overscan.
+    static final HolidayArt[] HOLIDAYS={
+        new HolidayArt("Christmas Chalet",R.drawable.wp_christmas_chalet,R.drawable.thumb_christmas_chalet,SNOW_SKY,null,FITS_SIX|FITS_OPEN),
+        new HolidayArt("Northern Lights",R.drawable.wp_aurora_cabin,R.drawable.thumb_aurora_cabin,SNOW_SKY,null,FITS_SIX|FITS_THREE|FITS_OPEN),
+        new HolidayArt("Christmas Market",R.drawable.wp_christmas_market,R.drawable.thumb_christmas_market,SNOW_SKY,null,FITS_SIX|FITS_OPEN),
+        new HolidayArt("Christmas City Lights",R.drawable.wp_city_lights,R.drawable.thumb_city_lights,SNOW_GLASS,new RectF(.647f,.17f,.99f,.615f),FITS_THREE|FITS_OPEN),
+        new HolidayArt("Alpine Fireside",R.drawable.wp_alpine_fireside,R.drawable.thumb_alpine_fireside,SNOW_GLASS,new RectF(.822f,.20f,.981f,.645f),FITS_SIX),
+        new HolidayArt("Christmas by the Window",R.drawable.wp_christmas_window,R.drawable.thumb_christmas_window,SNOW_NONE,null,FITS_SIX|FITS_OPEN),
+        new HolidayArt("Christmas in Paris",R.drawable.wp_eiffel_christmas,R.drawable.thumb_eiffel_christmas,SNOW_SKY,null,FITS_THREE|FITS_OPEN),
+        new HolidayArt("Christmas in New York",R.drawable.wp_liberty_christmas,R.drawable.thumb_liberty_christmas,SNOW_SKY,null,FITS_SIX|FITS_THREE|FITS_OPEN),
+        new HolidayArt("New Year by the River",R.drawable.wp_new_year_river,R.drawable.thumb_new_year_river,SNOW_SKY,null,FITS_FULL),
+        new HolidayArt("Frosted Pines",R.drawable.wp_frosted_pines,R.drawable.thumb_frosted_pines,SNOW_SKY,null,FITS_FULL|FITS_THREE),
+    };
+    static HolidayArt holidayArt(int style){return holiday(style)?HOLIDAYS[Math.max(0,Math.min(HOLIDAYS.length-1,style-HOLIDAY))]:null;}
+    private static RectF wallpaperGlass(int style){HolidayArt art=holidayArt(style);return art!=null&&art.snow==SNOW_GLASS?art.glass:null;}
+    /** Pictures whose window must line up with the snow: no parallax and no drifting. */
+    private static boolean wallpaperFixed(int style){HolidayArt art=holidayArt(style);return art!=null&&art.snow!=SNOW_SKY;}
+    private static int wallpaperThumb(int style){HolidayArt art=holidayArt(style);return art!=null?art.thumb:THUMBS[Math.min(style,SILVER)];}
+    private static String wallpaperName(int style){HolidayArt art=holidayArt(style);return art!=null?art.name:WALLPAPERS[Math.min(style,SILVER)];}
+    static final class App {String pkg,label,description,tag;Bitmap icon,banner;int color;long updatedAt;}
     private int colorFor(String pkg) {
         if(pkg.contains("youtube.tv"))return 0xFFF6F5F5;
         if(pkg.contains("netflix"))return 0xFF141414;

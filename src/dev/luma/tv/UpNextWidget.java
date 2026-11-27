@@ -28,7 +28,7 @@ final class UpNextWidget extends Widget {
     static final int SLOTS=3;
     static final float PAD=18,GAP_X=12,CARD_Y=38;
     /** Posters already decoded, by link: Home rebuilds often (every return from an app), posters rarely change. */
-    static final LinkedHashMap<String,Bitmap> posters=new LinkedHashMap<String,Bitmap>(16,.75f,true){@Override protected boolean removeEldestEntry(Map.Entry<String,Bitmap> e){return size()>12;}};
+    static final android.util.LruCache<String,Bitmap> posters=new android.util.LruCache<String,Bitmap>(6*1024*1024){@Override protected int sizeOf(String key,Bitmap b){return b.getByteCount();}};
     static final class Item{String key,title,line,detail,pkg,art;Intent intent;float progress=-1;boolean app,allow;}
 
     final float cardW=(w-PAD*2-GAP_X*(SLOTS-1))/SLOTS,cardH=cardW*9/16;
@@ -45,7 +45,11 @@ final class UpNextWidget extends Widget {
     }
     @Override void refresh(){
         final Context app=getContext().getApplicationContext();
-        WidgetBoard.IO.execute(()->{ArrayList<Item> items=load(app);post(()->show(items));});
+        WidgetBoard.IO.execute(()->{
+            ArrayList<Item> items;
+            try{items=load(app);}catch(RuntimeException e){return;} // an uncaught error on the pool would end the launcher
+            post(()->show(items));
+        });
     }
 
     private ArrayList<Item> load(Context context){
@@ -56,7 +60,8 @@ final class UpNextWidget extends Widget {
         if(listings)for(Item i:watchNext(context))if(items.size()<SLOTS&&seen.add(i.key)){items.add(i);}
         HashSet<String> withPrograms=new HashSet<>();for(Item i:items)withPrograms.add(i.pkg);
         int room=SLOTS-items.size()-(listings||!exists?0:1);
-        for(String pkg:recent(context)){
+        HashMap<String,Long> lastUsed=new HashMap<>();
+        for(String pkg:recent(context,lastUsed)){
             if(room<=0)break;if(withPrograms.contains(pkg))continue;
             MainActivity.App a=host.app(pkg);if(a==null)continue;
             Item i=new Item();i.app=true;i.pkg=pkg;i.key="app:"+pkg;i.title=a.label;
@@ -81,7 +86,7 @@ final class UpNextWidget extends Widget {
             Collections.sort(rows,(a,b)->Long.compare((Long)b[0],(Long)a[0]));
             for(Object[] r:rows){
                 Item i=new Item();i.pkg=(String)r[2];i.key="tv:"+r[1];i.title=r[3]==null?host.app(i.pkg).label:(String)r[3];i.art=(String)r[7];
-                try{if(r[8]!=null)i.intent=Intent.parseUri((String)r[8],Intent.URI_INTENT_SCHEME);}catch(Exception ignored){}
+                try{if(r[8]!=null)i.intent=safe(Intent.parseUri((String)r[8],Intent.URI_INTENT_SCHEME),i.pkg);}catch(Exception ignored){}
                 long pos=(Long)r[9],dur=(Long)r[10];if(dur>0&&pos>0)i.progress=Math.max(.03f,Math.min(1,pos/(float)dur));
                 String episode=r[5]!=null&&r[6]!=null?"S"+r[5]+" E"+r[6]:r[6]!=null?"Episode "+r[6]:"";
                 String state=dur>0&&pos>0?left(dur-pos):((Integer)r[11]==1?"Next episode":(Integer)r[11]==2?"New":(Integer)r[11]==3?"Watchlist":"");
@@ -93,10 +98,10 @@ final class UpNextWidget extends Widget {
         }catch(RuntimeException ignored){/* the provider can refuse a query; Up Next then shows recent apps */}
         return out;
     }
-    final HashMap<String,Long> lastUsed=new HashMap<>();
-    /** Recently used apps: usage access when granted, else Luma's own record of the apps it opened. */
-    private ArrayList<String> recent(Context context){
-        ArrayList<String> out=new ArrayList<>();lastUsed.clear();long now=System.currentTimeMillis();
+    /** Recently used apps: usage access when granted, else Luma's own record of the apps it opened. lastUsed
+     *  receives when each was last used; it is the caller's own map, as two loads can run at once. */
+    private ArrayList<String> recent(Context context,HashMap<String,Long> lastUsed){
+        ArrayList<String> out=new ArrayList<>();long now=System.currentTimeMillis();
         try{
             AppOpsManager ops=(AppOpsManager)context.getSystemService(Context.APP_OPS_SERVICE);
             if(ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,Process.myUid(),context.getPackageName())==AppOpsManager.MODE_ALLOWED){
@@ -112,6 +117,16 @@ final class UpNextWidget extends Widget {
         }
         return out;
     }
+    /** A Watch Next link may only open its own app: no selector, no handed-over URI permissions. Any app can write
+     *  these rows, so a link aimed at another package (Luma's private screens, say) falls back to opening the app. */
+    static Intent safe(Intent intent,String pkg){
+        intent.setSelector(null);
+        intent.setFlags(intent.getFlags()&~(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|Intent.FLAG_GRANT_PREFIX_URI_PERMISSION));
+        if(intent.getComponent()!=null&&!pkg.equals(intent.getComponent().getPackageName()))return null;
+        if(intent.getPackage()!=null&&!pkg.equals(intent.getPackage()))return null;
+        if(intent.getComponent()==null)intent.setPackage(pkg);
+        return intent;
+    }
     private static boolean skip(Context c,String pkg){return pkg.equals(c.getPackageName())||pkg.startsWith("com.android.")||pkg.startsWith("com.google.android.tv")||pkg.equals("com.google.android.katniss")||pkg.contains("launcher")||pkg.contains("setupwraith");}
     static String join(String a,String b){return a==null||a.isEmpty()?(b==null?"":b):b==null||b.isEmpty()?a:a+" · "+b;}
     static String left(long ms){long m=Math.max(1,ms/60000);return m<60?m+" min left":m/60+" h "+(m%60>0?m%60+" min ":"")+"left";}
@@ -119,8 +134,15 @@ final class UpNextWidget extends Widget {
 
     /** Rebuilds the cards only when the list changed, and keeps focus on the same slot. */
     private void show(ArrayList<Item> items){
-        StringBuilder key=new StringBuilder();for(Item i:items)key.append(i.key).append('|').append(i.line).append('|').append(i.progress).append(';');
-        if(key.toString().equals(shown)||!isAttachedToWindow())return;shown=key.toString();
+        // Only a change of programmes or progress rebuilds the cards; "5 min ago" ticking on updates the text in place,
+        // so a focused card keeps its focus and its lift.
+        StringBuilder key=new StringBuilder();for(Item i:items)key.append(i.key).append('|').append(i.app?"":i.line).append('|').append(i.progress).append(';');
+        if(!isAttachedToWindow())return;
+        if(key.toString().equals(shown)){
+            for(int s=0;s<Math.min(items.size(),cards.getChildCount());s++){Object tag=cards.getChildAt(s).getTag();String line=items.get(s).line==null?"":items.get(s).line;if(tag instanceof TextView&&!line.contentEquals(((TextView)tag).getText()))((TextView)tag).setText(line);}
+            return;
+        }
+        shown=key.toString();
         int focusedSlot=-1;for(int s=0;s<cards.getChildCount();s++)if(cards.getChildAt(s).hasFocus())focusedSlot=s;
         cards.removeAllViews();
         empty.setVisibility(items.isEmpty()?VISIBLE:GONE);
@@ -150,7 +172,7 @@ final class UpNextWidget extends Widget {
         }
         GradientDrawable rim=round(Color.TRANSPARENT,12);rim.setStroke(px(1.2f),0xF0FFFFFF);rim.setAlpha(0);face.setForeground(rim);
         TextView title=text(item.title,13,ink(0xF2),"sans-serif-medium");cell.addView(title,pos(cardW,17,1,cardH+9));
-        TextView line=text(item.line==null?"":item.line,11.5f,ink(0x99),"sans-serif");cell.addView(line,pos(cardW,15,1,cardH+28));
+        TextView line=text(item.line==null?"":item.line,11.5f,ink(0x99),"sans-serif");cell.addView(line,pos(cardW,15,1,cardH+28));cell.setTag(line);
         face.setPivotX(px(cardW/2));face.setPivotY(px(cardH/2));
         cell.setFocusable(true);cell.setFocusableInTouchMode(true);cell.setSoundEffectsEnabled(false);cell.setContentDescription(item.title);
         cell.setOnFocusChangeListener((v,f)->{
@@ -179,17 +201,18 @@ final class UpNextWidget extends Widget {
     /** Loads a poster off the main thread (content:, android.resource: or https: links), scaled to the card. */
     private void loadPoster(String link,ImageView view,View fallback){
         Bitmap cached=posters.get(link);if(cached!=null){view.setImageBitmap(cached);if(fallback!=null)fallback.setVisibility(INVISIBLE);return;}
-        final Context context=getContext().getApplicationContext();final int width=px(cardW)*2;
+        final Context context=getContext().getApplicationContext();final int width=Math.round(px(cardW)*1.25f);
         WidgetBoard.IO.execute(()->{
             Bitmap b=null;
             try{
                 byte[] data=read(context,link);
                 BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(data,0,data.length,o);
                 int sample=1;while(o.outWidth/(sample*2)>=width)sample*=2;
-                o=new BitmapFactory.Options();o.inSampleSize=sample;b=BitmapFactory.decodeByteArray(data,0,data.length,o);
+                // Posters are opaque: 16-bit pixels halve their memory, and the card shows them scaled down anyway.
+                o=new BitmapFactory.Options();o.inSampleSize=sample;o.inPreferredConfig=Bitmap.Config.RGB_565;b=BitmapFactory.decodeByteArray(data,0,data.length,o);
             }catch(Exception|OutOfMemoryError ignored){}
             final Bitmap result=b;
-            if(result!=null)view.post(()->{synchronized(posters){posters.put(link,result);}view.setImageBitmap(result);view.setAlpha(0f);view.animate().alpha(1).setDuration(motion()?320:0).withEndAction(()->{if(fallback!=null)fallback.setVisibility(INVISIBLE);}).start();});
+            if(result!=null)view.post(()->{posters.put(link,result);view.setImageBitmap(result);view.setAlpha(0f);view.animate().alpha(1).setDuration(motion()?320:0).withEndAction(()->{if(fallback!=null)fallback.setVisibility(INVISIBLE);}).start();});
         });
     }
     private static byte[] read(Context context,String link)throws Exception{

@@ -27,6 +27,8 @@ final class Daylight {
         }catch(IOException|RuntimeException ignored){}
         return null;
     }
+    /** The time zone this was made for: the TV's zone can change while Luma runs (set by hand, or found online). */
+    String zone(){return zone.getID();}
     boolean isDay(long now){long[] t=times(now);return now>=t[0]&&now<t[1];}
     /** The next sunrise or sunset after now (or the next local midnight in a polar day or night). */
     long nextChange(long now){

@@ -94,13 +94,24 @@ final class WeatherWidget extends Widget {
     private void placeholder(){temp.setText("—");condition.setText("Loading…");range.setText("");slots.removeAllViews();}
     private void showError(String message){temp.setText("—");condition.setText("");range.setText("");slots.removeAllViews();error.setText(message);error.setVisibility(VISIBLE);}
     private String deg(double v){return Math.round(v)+"°";}
+    /** How old the saved forecast is: offline, Home shows the last one it got, and says so once it is stale. */
+    private long age(){return System.currentTimeMillis()-host.prefs().getLong("weather_at",0);}
+    /** The daily column for today at the forecast's place (a forecast saved yesterday starts with yesterday). */
+    private int today(JSONArray days){
+        SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd",Locale.US);
+        f.setTimeZone(new SimpleTimeZone(data.optInt("utc_offset_seconds",TimeZone.getDefault().getOffset(System.currentTimeMillis())/1000)*1000,"place"));
+        String date=f.format(new Date());
+        for(int i=0;i<days.length();i++)if(date.equals(days.optString(i)))return i;
+        return 0;
+    }
     private void fill(){
         try{
             error.setVisibility(GONE);
             JSONObject now=data.getJSONObject("current"),day=data.getJSONObject("daily");
-            int code=now.optInt("weather_code");
-            temp.setText(deg(now.getDouble("temperature_2m")));glyph.kind(Glyph.weather(code,now.optInt("is_day",1)==1));condition.setText(Glyph.weatherName(code));
-            range.setText("H:"+deg(day.getJSONArray("temperature_2m_max").getDouble(0))+"   L:"+deg(day.getJSONArray("temperature_2m_min").getDouble(0)));
+            int code=now.optInt("weather_code"),d=today(day.getJSONArray("time"));long hours=age()/3600000;
+            temp.setText(deg(now.getDouble("temperature_2m")));glyph.kind(Glyph.weather(code,now.optInt("is_day",1)==1));
+            condition.setText(hours>=3?(hours<48?"Updated "+hours+" h ago":"Offline"):Glyph.weatherName(code));
+            range.setText("H:"+deg(day.getJSONArray("temperature_2m_max").getDouble(d))+"   L:"+deg(day.getJSONArray("temperature_2m_min").getDouble(d)));
             fillSlots(false);
         }catch(JSONException e){showError("Weather is unavailable right now");}
     }
@@ -112,9 +123,10 @@ final class WeatherWidget extends Widget {
             try{
                 JSONObject series=data.getJSONObject(daily?"daily":"hourly");JSONArray times=series.getJSONArray("time"),codes=series.getJSONArray("weather_code");
                 SimpleDateFormat in=new SimpleDateFormat("yyyy-MM-dd",Locale.US),dayName=new SimpleDateFormat("EEE",Locale.ENGLISH);
-                for(int i=0;i<Math.min(5,times.length());i++){
+                int first=daily?today(times):0;boolean fresh=age()<90*60000L;
+                for(int i=first;i<Math.min(first+5,times.length());i++){
                     LinearLayout col=new LinearLayout(getContext());col.setOrientation(LinearLayout.VERTICAL);col.setGravity(Gravity.CENTER_HORIZONTAL);
-                    String t=times.getString(i),label=daily?(i==0?"Today":dayName.format(in.parse(t))):(i==0?"Now":t.substring(11,13));
+                    String t=times.getString(i),label=daily?(i==first?"Today":dayName.format(in.parse(t))):(i==0&&fresh?"Now":t.substring(11,13));
                     TextView l=text(label,11,ink(0x99),"sans-serif-medium");l.setGravity(Gravity.CENTER);col.addView(l,new LinearLayout.LayoutParams(-1,px(14)));
                     boolean isDay=daily||series.optJSONArray("is_day")==null||series.getJSONArray("is_day").optInt(i,1)==1;
                     Glyph g=new Glyph(getContext()).kind(Glyph.weather(codes.optInt(i),isDay)).color(ink(0xE6));LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(px(19),px(19));gp.topMargin=px(5);gp.bottomMargin=px(5);col.addView(g,gp);

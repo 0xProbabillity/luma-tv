@@ -27,7 +27,8 @@ final class ControlWidget extends Widget {
         update();
     }
     private Tile tile(String kind,String title,int index,int col,int row,Runnable action){Tile t=new Tile(kind,title,tileW,tileH,index,action);addView(t,pos(tileW,tileH,PAD+col*(tileW+GAP),PAD+row*(tileH+GAP)));return t;}
-    private void open(String action){try{host.start(new Intent(action));}catch(RuntimeException e){host.start(new Intent(Settings.ACTION_SETTINGS));}}
+    /** Opens a settings screen, or the TV's main settings when this TV has no such screen. */
+    private void open(String action){Intent intent=new Intent(action);host.start(intent.resolveActivity(getContext().getPackageManager())!=null?intent:new Intent(Settings.ACTION_SETTINGS));}
     @Override void setActive(boolean value){boolean was=active;super.setActive(value);removeCallbacks(tick);if(value&&!was)post(tick);}
     @Override void refresh(){update();}
 

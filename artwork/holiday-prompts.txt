@@ -1,0 +1,54 @@
+Luma holiday wallpapers (Christmas mode)
+
+Original images made with an AI image generator for this project: 16:9 photographs with no letters, logos,
+people, interface or watermarks. A screenshot of Home served as the layout reference, so every picture keeps
+the upper left quiet for the greeting and the lowest quarter calm and dark for the app cards. They ship as
+1920x1080 WebP (res/drawable-nodpi/wp_*.webp) with 384x216 thumbnails (thumb_*.webp).
+
+Christmas Chalet
+Snowy alpine clearing at blue hour. Warm timber chalet and outdoor spruce with small white lights at upper
+right. Quiet, dark woodland at left and a subdued snow foreground beneath the app row.
+
+Northern Lights
+A snowy Lapland clearing at night, soft green and violet aurora across the sky on the right, a small log cabin
+with warm windows and smoke from the chimney centre-right, snow-laden spruces at the edges, deep blue snow in
+the foreground.
+
+Christmas Market
+An old European town square at blue hour after light snowfall, a tall, fully decorated Christmas tree with
+warm white lights centre-right, wooden market stalls with garlands and soft bokeh, gothic facades softly out of
+focus, wet cobbles reflecting gold, the left side in calmer shadow.
+
+Christmas City Lights
+Warm fireplace low on the left, ruby-red and cobalt-blue glass ornaments on the tree in the middle, and a wide
+snowy city window on the right. Muted green walls, smoky oak and a subdued lower row. The window has clear
+glass so the app can render snowfall over the distant rooftops.
+
+Alpine Fireside
+For Home layouts with scenes and no 3D widget. A stone fireplace and large single-pane alpine window occupy the
+right upper and middle field. Soft smoked oak on the left, with dim flooring beneath the entire lower row.
+
+Christmas by the Window
+Nordic living room at dusk with a festive fir beside a tall snowy window, warm fairy lights, burgundy and brass
+ornaments, walnut and linen. A shadowed wall at left leaves room for the greeting.
+
+Christmas in Paris
+Paris at blue hour as seen from the Trocadero, the slender amber tower in the central gap with calm sky behind
+the greeting and city lights below the interface; snowfall, a decorated spruce and a softly lit garland on a
+snowy balustrade.
+
+Christmas in New York
+Liberty Island from the harbour, the oxidised copper statue with raised torch centred in the interface's gap.
+Slate water, distant Manhattan lights and warm reflections; light snow, frost and holiday garland on a far-left
+landing.
+
+New Year by the River
+A snowy stone bridge and gold-lit townhouses below the scene buttons, with subtle fir branches and warm fairy
+lights at the upper left. Dark indigo river, plum mist and soft distant silhouettes behind the home widget.
+
+Frosted Pines
+A minimal, serene winter forest at first light, frosted pines and birches in pale blue mist, a low golden sun
+glow through the trees at the right, untouched snow, very calm and airy.
+
+Every prompt also asked for: colours of deep navy, pine green, warm amber and candle gold with a little
+burgundy, no oversaturation, and any Christmas tree large, full and well proportioned.

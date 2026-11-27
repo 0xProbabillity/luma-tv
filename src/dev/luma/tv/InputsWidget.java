@@ -20,6 +20,19 @@ final class InputsWidget extends Widget {
     /** How many inputs the last look found; WidgetBoard sizes the widget by it (two or three columns). */
     static volatile int count;
 
+    private static volatile Boolean known;
+    /** Whether this TV has inputs to show, without asking the TV input service on every Home rebuild: a TV's ports
+     *  do not come and go. The answer is remembered across launches and checked again in the background. */
+    static boolean available(Context context,android.content.SharedPreferences prefs){
+        if(Promo.on||demo)return !list(context).isEmpty();
+        if(known==null){
+            if(prefs.contains("has_inputs")){
+                known=prefs.getBoolean("has_inputs",false);if(count==0)count=prefs.getInt("input_count",0); // sizes the widget
+                WidgetBoard.IO.execute(()->{boolean now=!list(context.getApplicationContext()).isEmpty();known=now;prefs.edit().putBoolean("has_inputs",now).putInt("input_count",count).apply();});
+            } else {known=!list(context).isEmpty();prefs.edit().putBoolean("has_inputs",known).putInt("input_count",count).apply();}
+        }
+        return known;
+    }
     /** The inputs to show: hardware passthrough inputs (a CEC device replaces its port), then the tuner of the same
      *  vendor. Streaming apps' own inputs (IPTV and the like) are left out. */
     static ArrayList<Input> list(Context context){

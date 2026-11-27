@@ -191,7 +191,11 @@ final class NowPlayingWidget extends Widget {
         final String url=link;final Context context=getContext().getApplicationContext();
         WidgetBoard.IO.execute(()->{Bitmap loaded=null;
             try{InputStream in;if(url.startsWith("http")){HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(6000);c.setReadTimeout(8000);in=c.getInputStream();}else in=context.getContentResolver().openInputStream(Uri.parse(url));
-                try(InputStream s=in){BitmapFactory.Options o=new BitmapFactory.Options();o.inPreferredConfig=Bitmap.Config.RGB_565;loaded=BitmapFactory.decodeStream(s,null,o);}}catch(Exception|OutOfMemoryError ignored){}
+                // Covers can be 3000 px square: decode only as much as the small artwork slot shows.
+                byte[] data;try(InputStream s=in;java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){byte[] buf=new byte[16384];int n;while((n=s.read(buf))>0&&out.size()<8_000_000)out.write(buf,0,n);data=out.toByteArray();}
+                BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(data,0,data.length,o);
+                int want=Math.max(64,Math.round(px(ART)*1.25f)),sample=1;while(Math.min(o.outWidth,o.outHeight)/(sample*2)>=want)sample*=2;
+                o=new BitmapFactory.Options();o.inSampleSize=sample;o.inPreferredConfig=Bitmap.Config.RGB_565;loaded=BitmapFactory.decodeByteArray(data,0,data.length,o);}catch(Exception|OutOfMemoryError ignored){}
             final Bitmap result=loaded;if(result!=null)post(()->{if(url.equals(artKey))fade(result);});});
     }
     private void fade(Bitmap b){artImage.setImageBitmap(b);if(motion()){artImage.setAlpha(0f);artImage.animate().alpha(1).setDuration(300).start();}}

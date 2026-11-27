@@ -41,6 +41,15 @@ works on any Android TV.
 - **Living wallpapers.** Eight of them, from silver silk and a Norwegian fjord at dusk to the Milky Way. On the
   fjord, clouds drift and the water moves very slowly, with real depth: the sky and the mountains travel at
   different speeds as you move. Everything pauses while an app is open.
+- **Christmas mode.** One switch in Settings dresses Home for the holidays: a holiday wallpaper, soft snow
+  falling behind the interface (on indoor pictures, only outside the window), a dusting of snow on your app cards
+  and scene buttons, and a countdown under the greeting ("27 days until Christmas", then *Merry Christmas* and
+  *Happy New Year* on the day). Ten holiday pictures, from an alpine chalet and the Northern Lights to Paris and
+  New York in the snow. *Automatic* picks one whose subject your Home layout leaves in view, a new one each day.
+  Your own wallpaper comes back when you turn it off. The snow is drawn into the wallpaper's own surface, so the
+  interface does not redraw while it falls.
+- **Home layouts.** Settings → *Home layout*: everything, six or three favourites (with the scene buttons, if you
+  have House Control TV), or just your apps over the wallpaper.
 - **Feels like a TV, not a phone.** Springy focus, cards that tilt toward the direction you move, a pill that
   slides along the tab bar, and soft, quiet navigation sounds. *Fluid motion* and *Navigation sounds* turn off
   in Settings, and Android's own animation settings are respected.
@@ -51,6 +60,10 @@ works on any Android TV.
   Control up as soon as you install it.
 - **Easy to leave.** Settings → *Home screen* hands Home back to your TV's own launcher, and
   `./luma.sh restore` undoes everything the installer changed.
+
+<p align="center">
+  <img src="docs/christmas.jpg" width="100%" alt="Christmas mode: snow over a lit stone bridge, a countdown to Christmas under the greeting, and snow on the app cards">
+</p>
 
 <p align="center">
   <img src="docs/scenes.jpg" width="49%" alt="At night: the Cozy scene button in focus, with its description in the greeting, on graphite silk">
@@ -180,6 +193,10 @@ animation tuned for small TV chips: on a 2 GB TV stick, moving around Home keeps
   for sunrise and sunset (from the public-domain `zone.tab`).
 - **Silk**: rendered in Blender by [`artwork/silk.py`](artwork/silk.py).
 - **Graphite**: plain dark, for when you want nothing at all.
+- **Holiday pictures** (Christmas mode): original images made with an AI image generator for this project, each
+  composed around Home's layout (a quiet upper left for the greeting, a calm band under the apps). The prompts
+  are in [`artwork/holiday-prompts.txt`](artwork/holiday-prompts.txt); the window areas where snow may fall are
+  in `HOLIDAYS` in `MainActivity.java`.
 
 ## Support the project
 
