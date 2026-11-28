@@ -53,6 +53,9 @@ works on any Android TV.
     turns to *Happy New Year* by itself).
   - Where Christmas is on January 7 (Russia, Serbia, Georgia and others, by time zone), Home counts down to the
     New Year and wishes a merry Christmas on the 7th.
+  - Settings → *Celebrate* chooses what Home waits for: *Christmas on December 25*, *Christmas on January 7*, or
+    just the *New Year*, with no Christmas greetings. *Automatic* follows the time zone. The countdown changes at
+    once; the pictures stay the same.
   - After January 7 the mode rests and your own wallpaper returns ("See you next winter"); it comes back by
     itself on November 15. Settings → *Ends* → *When I turn it off* keeps it all year.
   - `adb shell am start -n dev.luma.tv/.MainActivity --es luma.date 2026-12-31T23:59` previews any day (`now`
