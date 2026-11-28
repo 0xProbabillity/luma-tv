@@ -31,7 +31,7 @@ public final class MainActivity extends Activity {
     private HomeArtCache homeArt;
     private boolean appScanPending;
     private int cachedAppCount;
-    private long creationStarted, cachedShelfMillis, scanMillis, wallpaperMillis;private int scannedApps,loadedArt;private long processMillis,createMillis,firstDrawMillis;
+    private long creationStarted, cachedShelfMillis, scanMillis, wallpaperMillis;private int scannedApps,loadedArt;private long processMillis,createMillis,firstDrawMillis;private volatile long loaderStartMs,quickReadyMs;
     private SonicFeedback sonic;
     private HouseWidgets houseWidgets;
     private FrameLayout root, content, hero;
@@ -64,7 +64,7 @@ public final class MainActivity extends Activity {
     private static final String CHRISTMAS_MODE="christmas_mode", HOME_LAYOUT="home_layout", HOLIDAY_WALLPAPER="holiday_wallpaper", SNOW="christmas_snow", CHRISTMAS_ALWAYS="christmas_always";
     private static final String[] SNOW_CHOICES={"Falling and on icons","Falling only","On icons only","Off"};
     /** Home layout names; without House Control TV there are no scenes to mention. */
-    private String[] homeLayouts(){return house?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only"};}
+    private String[] homeLayouts(){return house&&!Promo.on?new String[]{"Full Home","Six apps + scenes","Three apps + scenes","Apps and wallpaper only"}:new String[]{"Full Home","Six apps","Three apps","Apps and wallpaper only"};}
     private static final int FULL_HOME=0, SIX_APPS=1, THREE_APPS=2, WALLPAPER_ONLY=3;
     private final BroadcastReceiver packages=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){
@@ -92,7 +92,8 @@ public final class MainActivity extends Activity {
             if (!started) return;
             if (clock != null) clock.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(now())));
             seasonTick();
-            handler.postDelayed(this, 15000);
+            // Next tick on the minute: the clock, a midnight's new line and fireworks change on time.
+            long ms=now()%60000;handler.postDelayed(this,Math.min(15000,60000-ms+40));
         }
     };
     private static final String[] FIRST = {"com.google.android.youtube.tv", "com.netflix.ninja", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus", "com.spotify.tv.android", "com.google.android.youtube.tvmusic"};
@@ -141,7 +142,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() {
         super.onPause(); if(houseWidgets!=null)houseWidgets.setActive(false); if(board!=null)board.setActive(false); started = false; handler.removeCallbacks(clockTick); handler.removeCallbacks(daylightTick);
-        if(!sceneTransition){content.animate().cancel();content.setAlpha(1);}
+        if(!sceneTransition&&revealed){content.animate().cancel();content.setAlpha(1);}
         for(Tile tile:tiles) tile.movement.snap();
         wallpaper.pauseAmbient();wallpaper.rest();syncSnowfall();
     }
@@ -151,12 +152,14 @@ public final class MainActivity extends Activity {
         super.onNewIntent(intent);
         String date=intent.getStringExtra("luma.date");
         if(date!=null){
-            try{dateShift=date.equals("now")?0:new SimpleDateFormat("yyyy-MM-dd'T'HH:mm",Locale.US).parse(date).getTime()-System.currentTimeMillis();}catch(java.text.ParseException ignored){}
+            try{dateShift=date.equals("now")?0:new SimpleDateFormat(date.length()>16?"yyyy-MM-dd'T'HH:mm:ss":"yyyy-MM-dd'T'HH:mm",Locale.US).parse(date).getTime()-System.currentTimeMillis();}catch(java.text.ParseException ignored){}
             showPage(page,true);
         }
         String look=intent.getStringExtra("luma.daylight");
         if(look!=null&&look.matches("day|night|auto")){daylightOverride=look;if(started)syncDaylight();}
         String demo=intent.getStringExtra("luma.demo");if(demo!=null){Promo.on=demo.equals("promo");if(Promo.on)Promo.start(this);board=null;homePage=0;showPage("home",true);} // board=null: start on the first page
+        // QA and films: --es luma.apps pkg,pkg,… sets the favourites shown in the promo demo (not saved; "" clears).
+        String film=intent.getStringExtra("luma.apps");if(film!=null){Promo.APPS=film.isEmpty()?null:film.split(",");showPage(page,true);}
         String inputs=intent.getStringExtra("luma.inputs");if(inputs!=null){InputsWidget.demo=inputs.equals("demo");showPage(page,true);} // arrives while paused
         if(intent.hasCategory(Intent.CATEGORY_HOME)){
             selectedPackage="com.google.android.youtube.tv";
@@ -179,7 +182,7 @@ public final class MainActivity extends Activity {
         super.dump(prefix,fd,writer,args);
         if(wallpaper!=null)writer.println(prefix+"Luma ambient: running="+wallpaper.ambientRunning+" ticks="+wallpaper.ambientTicks+" seconds="+wallpaper.ambientSeconds+" style="+wallpaper.requestedStyle+" page="+page);
         if(wallpaper!=null)writer.println(prefix+"Luma Christmas: enabled="+christmasMode()+" snowVisible="+wallpaper.snowVisible+" snowRunning="+wallpaper.snowRunning+" snowFrames="+wallpaper.snowFrames+" glass="+(wallpaperGlass(wallpaper.requestedStyle)!=null)+" season="+inSeason(festiveNow())+" afterChristmas="+afterChristmas()+" fireworks="+fireworks()+" line="+greetingLine()+" layout="+homeLayout()+" migratedFrom="+prefs.getInt("migrated_wallpaper",-1)+" holidayChoice="+holidayChoice()+" name="+(prefs.getString("name","").isEmpty()?"-":"set")+" holiday="+(holiday(wallpaper.requestedStyle)?HOLIDAYS[wallpaper.requestedStyle-HOLIDAY].name:"-"));
-        writer.println(prefix+"Luma Home artwork: cachedApps="+cachedAppCount+" house="+(houseWidgets==null?"hidden":houseWidgets.previewSource())+" shelfReadyMs="+cachedShelfMillis+" scanMs="+scanMillis+" apps="+scannedApps+" newArt="+loadedArt+" wallpaperMs="+wallpaperMillis+" processToCreateMs="+processMillis+" onCreateMs="+createMillis+" firstDrawMs="+firstDrawMillis);
+        writer.println(prefix+"Luma Home artwork: cachedApps="+cachedAppCount+" house="+(houseWidgets==null?"hidden":houseWidgets.previewSource())+" shelfReadyMs="+cachedShelfMillis+" scanMs="+scanMillis+" apps="+scannedApps+" newArt="+loadedArt+" wallpaperMs="+wallpaperMillis+" processToCreateMs="+processMillis+" onCreateMs="+createMillis+" firstDrawMs="+firstDrawMillis+" loaderStartMs="+loaderStartMs+" quickReadyMs="+quickReadyMs);
         if(daylight!=null){long now=System.currentTimeMillis();long[] sun=daylight.times(now);SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US);
             writer.println(prefix+"Luma daylight: zone="+TimeZone.getDefault().getID()+" sunrise="+f.format(new Date(sun[0]))+" sunset="+f.format(new Date(sun[1]))+" day="+daylight.isDay(now)+" next="+f.format(new Date(daylight.nextChange(now)))+" light="+light);}
     }
@@ -193,6 +196,8 @@ public final class MainActivity extends Activity {
     private int px(float value) { return Math.round(value * unit); }
     private boolean motion() { return prefs.getBoolean("motion", true) && ValueAnimator.areAnimatorsEnabled(); }
     /** The switch in Settings. Christmas mode itself is on only in the season, unless it is set to stay. */
+    /** Android's animation scale (developer options); 1 normally. Slow-motion film takes set it to 10. */
+    private static float animationScale(){return Math.max(.01f,ValueAnimator.getDurationScale());}
     private boolean christmasSwitch(){return prefs.getBoolean(CHRISTMAS_MODE,false);}
     private boolean christmasAlways(){return prefs.getBoolean(CHRISTMAS_ALWAYS,false);}
     private boolean christmasMode(){return christmasSwitch()&&(christmasAlways()||inSeason(festiveNow()));}
@@ -270,6 +275,11 @@ public final class MainActivity extends Activity {
         float sky=started&&art!=null&&art.snow!=SNOW_NONE&&(holidayPicking||(!page.equals("settings")&&overlay==null))?fireworks():-1;
         wallpaper.setSnow(show,sky,(show||sky>=0)&&hasWindowFocus()&&motion());
     }
+    private boolean revealed;
+    private final Runnable revealUi=()->{
+        if(revealed)return;revealed=true;
+        for(View v:new View[]{content,tabBar,clock}){v.animate().cancel();if(motion())v.animate().alpha(1).setDuration(200).setInterpolator(ease).start();else v.setAlpha(1);}
+    };
     private void sound() { if (prefs.getBoolean("sound", true)) sonic.open(); }
     private void navigationSound(int index) { if(prefs.getBoolean("sound",true))sonic.step((index%6)/5f,lastDirectionX+lastDirectionY); }
     private TextView text(String value, float size, int color, String family) {
@@ -327,7 +337,8 @@ public final class MainActivity extends Activity {
         if(matches.isEmpty()&&night)for(int i=0;i<HOLIDAYS.length;i++)if((HOLIDAYS[i].fits&fits)!=0&&!HOLIDAYS[i].dawn)matches.add(i);
         if(matches.isEmpty())for(int i=0;i<HOLIDAYS.length;i++)if((HOLIDAYS[i].fits&fits)!=0)matches.add(i);
         if(matches.isEmpty())return 0;
-        Calendar today=festiveNow();
+        // A new picture each day, from 6 am: the evening's picture stays through the night (and New Year's midnight).
+        Calendar today=festiveNow();today.add(Calendar.HOUR_OF_DAY,-6);
         return matches.get((today.get(Calendar.YEAR)*7+today.get(Calendar.DAY_OF_YEAR))%matches.size());
     }
     /** Silver shows its light picture between sunrise and sunset and its dark one at night. */
@@ -406,6 +417,10 @@ public final class MainActivity extends Activity {
         root.addView(clock, pos(130, 36, 782, 28));
         paintChrome();
         setContentView(root);
+        // Home appears with its wallpaper, not on black before it: the interface waits for the wallpaper surface's
+        // first picture (a frame or two on a warm start, longer on the first start after an install), at most 1.2 s.
+        for(View v:new View[]{content,tabBar,clock})v.setAlpha(0);
+        handler.postDelayed(revealUi,1200);
         showPage("home", false);
     }
 
@@ -495,6 +510,7 @@ public final class MainActivity extends Activity {
         return ids;
     }
     private ArrayList<App> visibleApps(boolean all) {
+        if(Promo.on&&Promo.APPS!=null&&!all){ArrayList<App> film=new ArrayList<>();for(String pkg:Promo.APPS){App a=appIndex.get(pkg);if(a!=null)film.add(a);}return film;}
         ArrayList<App> result=new ArrayList<>();
         Set<String> hidden=prefs.getStringSet("hidden", Collections.emptySet());
         for(String id:order()){
@@ -509,7 +525,7 @@ public final class MainActivity extends Activity {
         boolean transition=loaded && !previous.equals(next) && motion();
         for(Animator animation:pageAnimations)animation.cancel();pageAnimations.clear();
         for(Tile tile:tiles) tile.movement.stop();
-        content.animate().cancel();content.setAlpha(1);content.setTranslationX(0);
+        content.animate().cancel();content.setAlpha(revealed?1:0);content.setTranslationX(0);
         if(houseWidgets!=null&&houseWidgets.current!=null)lastHome=houseWidgets.current;
         if(board!=null)homePage=board.index;
         content.removeAllViews();houseWidgets=null;board=null;content.setTag(null);
@@ -521,8 +537,9 @@ public final class MainActivity extends Activity {
         moveTabIndicator(transition);
         wallpaper.update();wallpaper.rest();wallpaper.syncAmbient();syncSnowfall();
         festiveShown=christmasMode()+"|"+homeStyle()+"|"+snowOnIcons();
-        sceneryShade.animate().cancel();
-        sceneryShade.setAlpha(page.equals("settings")?1:0);
+        // Settings' scrim fades with the page change, as the page itself does, instead of switching at once.
+        sceneryShade.animate().cancel();float shade=page.equals("settings")?1:0;
+        if(transition)sceneryShade.animate().alpha(shade).setDuration(320).setInterpolator(ease).start();else sceneryShade.setAlpha(shade);
         if (page.equals("settings")) { settings(focus); animatePage(previous,transition); return; }
         boolean home=page.equals("home"), compact=compactHome();
         hero=new FrameLayout(this){@Override public boolean hasOverlappingRendering(){return false;}};
@@ -535,7 +552,7 @@ public final class MainActivity extends Activity {
         int homeLayout=homeLayout();
         ArrayList<ArrayList<String>> layout=home&&homeLayout==FULL_HOME?WidgetBoard.pages(prefs,house,InputsWidget.available(this,prefs)):new ArrayList<>();
         boolean housePage=false;for(ArrayList<String> p:layout)housePage|=p.contains("house");
-        boolean scenesOnly=home&&house&&(compact||homeLayout==SIX_APPS);
+        boolean scenesOnly=home&&house&&!Promo.on&&(compact||homeLayout==SIX_APPS); // the promo demo never shows the owner's scenes
         content.addView(hero,pos(864,88,48,home?(!layout.isEmpty()||scenesOnly?96:272):100));
         if(minimal)hero.setVisibility(View.GONE);
         heroKey=home?"@greeting":"";
@@ -610,7 +627,13 @@ public final class MainActivity extends Activity {
                 rows.addView(row,new LinearLayout.LayoutParams(-1,px(112)));
             }
         }
-        if(focus)root.post(()->{holdGreeting=page.equals("home");if(holdGreeting)showGreeting();focusFirst();});
+        if(focus){
+            // The window's first focus goes to the favourite at once (not to the 3D home, the first focusable in the
+            // tree), and the greeting stays: on a cold start this ran half a second later and flipped the title.
+            holdGreeting=page.equals("home");
+            Tile target=focusTarget();if(target!=null)target.setFocusedByDefault(true);
+            root.post(()->{holdGreeting=page.equals("home");if(holdGreeting)showGreeting();focusFirst();});
+        }
     }
 
     private void animatePage(String previous,boolean transition) {
@@ -638,9 +661,12 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private Tile focusTarget(){for(Tile tile:tiles)if(tile.app.pkg.equals(selectedPackage))return tile;return tiles.isEmpty()?null:tiles.get(0);}
     private void focusFirst() {
-        for (Tile tile:tiles) if (tile.app.pkg.equals(selectedPackage)) { tile.requestFocus(); return; }
-        if (!tiles.isEmpty()) tiles.get(0).requestFocus();
+        Tile target=focusTarget();if(target==null)return;
+        // Already focused: no focus change will come to use up holdGreeting, and the next move would keep the greeting.
+        if(target.hasFocus()){holdGreeting=false;return;}
+        target.requestFocus();
     }
     /** Under the greeting: today's date, quietly. */
     private String greetingLine(){
@@ -1600,7 +1626,7 @@ public final class MainActivity extends Activity {
         private final Runnable ambientTick=new Runnable(){public void run(){
             if(!ambientEligible()){syncAmbient();return;}
             long now=SystemClock.uptimeMillis();
-            ambientSeconds+=Math.min(.25f,(now-lastAmbientTick)/1000f);lastAmbientTick=now;
+            ambientSeconds+=Math.min(.25f,(now-lastAmbientTick)/1000f)/animationScale();lastAmbientTick=now;
             cloudX=px(14)*(float)Math.sin(ambientSeconds*Math.PI*2/112);
             cloudY=px(.65f)*(float)Math.sin(ambientSeconds*Math.PI*2/83);
             if(blend>=1){sky.drawSurface();terrain.drawSurface();ambientTicks++;}
@@ -1613,13 +1639,14 @@ public final class MainActivity extends Activity {
         volatile boolean snowVisible;boolean snowRunning;volatile double snowSeconds,clockSeconds;volatile float fireworksBusy=-1;long lastSnowTick,snowFrames;
         private final Runnable snowTick=new Runnable(){public void run(){
             if(!snowRunning)return;
-            long now=SystemClock.uptimeMillis();snowSeconds+=Math.min(.1,(now-lastSnowTick)/1000.0);lastSnowTick=now;clockSeconds=now()/1000.0;
+            // Snow and fireworks keep the animation clock, like everything else that moves (Android's animation scale).
+            long now=SystemClock.uptimeMillis();double step=Math.min(.1,(now-lastSnowTick)/1000.0)/animationScale();snowSeconds+=step;clockSeconds+=step;lastSnowTick=now;
             sky.drawSurface();snowFrames++;
             handler.postDelayed(this,33);
         }};
         /** visible: snow falls; bursts: New Year fireworks, -1 for none; animate: keep ticking at 30 fps. */
         void setSnow(boolean visible,float bursts,boolean animate){
-            boolean redraw=visible!=snowVisible||(bursts>=0)!=(fireworksBusy>=0);snowVisible=visible;fireworksBusy=bursts;clockSeconds=now()/1000.0;
+            boolean redraw=visible!=snowVisible||(bursts>=0)!=(fireworksBusy>=0);snowVisible=visible;fireworksBusy=bursts;if(animationScale()==1||clockSeconds==0)clockSeconds=now()/1000.0;
             if(animate!=snowRunning){snowRunning=animate;handler.removeCallbacks(snowTick);if(animate){lastSnowTick=SystemClock.uptimeMillis();handler.post(snowTick);}}
             if(redraw&&!animate)sky.drawSurface();
         }
@@ -1715,13 +1742,33 @@ public final class MainActivity extends Activity {
             if(wallpaperFixed(style)){rest();cloudX=0;cloudY=0;}
             final int width=getResources().getDisplayMetrics().widthPixels;
             final int height=getResources().getDisplayMetrics().heightPixels;
+            if(sky.scene==null&&style>=3){
+                // A cold start shows a photo: size the surfaces for it now, so its quick picture needs no layout pass.
+                terrain.setVisibility(View.GONE);
+                FrameLayout.LayoutParams track=(FrameLayout.LayoutParams)skyTrack.getLayoutParams();track.height=height+px(60);skyTrack.setLayoutParams(track);
+            }
             loader.execute(()-> {
                 if(requestedStyle!=style)return;
                 Bitmap back,front;
                 if(style>=3) {
                     // Photographic and rendered wallpapers: one full-height layer, no cut-out terrain.
+                    int res=holiday(style)?holidayArt(style).photo:PHOTOS[style-3];
+                    loaderStartMs=SystemClock.uptimeMillis()-creationStarted;
+                    if(sky.scene==null){
+                        // A cold start: a quarter-size decode is on screen with Home's first frame (a full one takes
+                        // ~300 ms on a TV stick, which showed the interface on black); the full picture replaces it unseen.
+                        BitmapFactory.Options quick=new BitmapFactory.Options();quick.inSampleSize=4;
+                        Bitmap small=BitmapFactory.decodeResource(getResources(),res,quick);
+                        if(small!=null&&requestedStyle==style&&sky.scene==null){
+                            // Composed at a quarter size (the surface scales it up) and handed straight to the surface's
+                            // own thread: the main thread is busy building Home at this point.
+                            Bitmap preview=compose(small,style,false,width/4,height/4);small.recycle();
+                            quickScene=preview;firstScene=false;blend=1;sky.scene=preview;sky.drawSurface();
+                            quickReadyMs=wallpaperMillis=SystemClock.uptimeMillis()-creationStarted;
+                        }
+                    }
                     BitmapFactory.Options full=new BitmapFactory.Options();full.inPreferredConfig=Bitmap.Config.ARGB_8888;
-                    Bitmap photo=BitmapFactory.decodeResource(getResources(),holiday(style)?holidayArt(style).photo:PHOTOS[style-3],full);
+                    Bitmap photo=BitmapFactory.decodeResource(getResources(),res,full);
                     back=compose(photo,style,false,width,height);photo.recycle();
                     front=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
                 } else {
@@ -1733,26 +1780,33 @@ public final class MainActivity extends Activity {
                     back=compose(skySource,style,false,width,height);
                     front=compose(terrainSource,style,true,width,height);
                 }
-                runOnUiThread(()->{
-                    if(isDestroyed() || requestedStyle!=style){back.recycle();front.recycle();return;}
-                    if(wallpaperMillis==0)wallpaperMillis=SystemClock.uptimeMillis()-creationStarted;
-                    // Photos and renders have no cut-out terrain: drop its full-screen surface (about 28 MB of buffers).
-                    terrain.setVisibility(style>=3?View.GONE:View.VISIBLE);
-                    FrameLayout.LayoutParams track=(FrameLayout.LayoutParams)skyTrack.getLayoutParams();int depth=style>=3?getResources().getDisplayMetrics().heightPixels+px(60):px(220)+px(30);
-                    if(track.height!=depth){track.height=depth;skyTrack.setLayoutParams(track);}
-                    if(sceneTransition!=null)sceneTransition.cancel();
-                    sky.previous=sky.scene;terrain.previous=terrain.scene;sky.scene=back;terrain.scene=front;
-                    // The very first picture fades in over the base colour instead of popping in after Home has drawn.
-                    if(motion() && (sky.previous!=null || firstScene)) {
-                        firstScene=false;
-                        sceneTransition=ValueAnimator.ofFloat(0,1);sceneTransition.setDuration(420);sceneTransition.setInterpolator(ease);
-                        sceneTransition.addUpdateListener(a->{blend=(float)a.getAnimatedValue();sky.drawSurface();terrain.drawSurface();});
-                        sceneTransition.addListener(new AnimatorListenerAdapter(){@Override public void onAnimationEnd(Animator a){sky.previous=null;terrain.previous=null;blend=1;sky.drawSurface();terrain.drawSurface();}});
-                        blend=0;sceneTransition.start();
-                    } else {firstScene=false;sky.previous=null;terrain.previous=null;blend=1;sky.drawSurface();terrain.drawSurface();}
-                    syncAmbient();
-                });
+                runOnUiThread(()->present(back,front,style,true));
             });
+        }
+        /** The quick picture of the style currently shown, which the full one replaces without a transition. */
+        private volatile Bitmap quickScene;
+        private void present(Bitmap back,Bitmap front,int style,boolean complete){
+            if(isDestroyed() || requestedStyle!=style){back.recycle();front.recycle();return;}
+            if(complete&&quickScene!=null&&sky.scene==quickScene){
+                // The sharp picture takes the quick one's place; any fade in progress carries on with it.
+                quickScene=null;sky.scene=back;terrain.scene=front;sky.drawSurface();return;
+            }
+            if(wallpaperMillis==0)wallpaperMillis=SystemClock.uptimeMillis()-creationStarted;
+            // Photos and renders have no cut-out terrain: drop its full-screen surface (about 28 MB of buffers).
+            terrain.setVisibility(style>=3?View.GONE:View.VISIBLE);
+            FrameLayout.LayoutParams track=(FrameLayout.LayoutParams)skyTrack.getLayoutParams();int depth=style>=3?getResources().getDisplayMetrics().heightPixels+px(60):px(220)+px(30);
+            if(track.height!=depth){track.height=depth;skyTrack.setLayoutParams(track);}
+            if(sceneTransition!=null)sceneTransition.cancel();
+            sky.previous=sky.scene;terrain.previous=terrain.scene;sky.scene=back;terrain.scene=front;
+            // The very first picture fades in over the base colour instead of popping in after Home has drawn.
+            if(motion() && (sky.previous!=null || firstScene)) {
+                firstScene=false;
+                sceneTransition=ValueAnimator.ofFloat(0,1);sceneTransition.setDuration(complete?420:300);sceneTransition.setInterpolator(ease);
+                sceneTransition.addUpdateListener(a->{blend=(float)a.getAnimatedValue();sky.drawSurface();terrain.drawSurface();});
+                sceneTransition.addListener(new AnimatorListenerAdapter(){@Override public void onAnimationEnd(Animator a){sky.previous=null;terrain.previous=null;blend=1;sky.drawSurface();terrain.drawSurface();}});
+                blend=0;sceneTransition.start();
+            } else {firstScene=false;sky.previous=null;terrain.previous=null;blend=1;sky.drawSurface();terrain.drawSurface();}
+            syncAmbient();
         }
         private final class SceneLayer extends SurfaceView implements SurfaceHolder.Callback {
             final boolean foreground;
@@ -1810,7 +1864,7 @@ public final class MainActivity extends Activity {
                         fireworks.draw(c,snowArea,clockSeconds,sky);
                     }
                 } catch(IllegalStateException|IllegalArgumentException ignored){/* Surface may disappear while the TV sleeps. */}
-                finally{if(c!=null)try{getHolder().unlockCanvasAndPost(c);}catch(RuntimeException ignored){}}
+                finally{if(c!=null)try{getHolder().unlockCanvasAndPost(c);if(!foreground&&scene!=null&&!revealed)handler.postDelayed(revealUi,80); /* the compositor shows this buffer a frame or two later */}catch(RuntimeException ignored){}}
             }
         }
     }

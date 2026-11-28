@@ -8,7 +8,8 @@ import org.json.*;
  *  made-up content, not saved: the weather in Miami, three Up Next videos whose pictures are Luma's own CC0
  *  wallpapers, a song with drawn artwork, and consoles on HDMI ports (also on a stick, which has none).
  *  A film can restyle it without a build: adb push a promo.json (and its pictures) to the app's external files dir,
- *  {"song","artist","length","start" (ms),"art" (a file next to it),"videos":[{"title","line","detail","art","progress"}|null,…]}. */
+ *  {"song","artist","length","start" (ms),"art" (a file next to it),"videos":[{"title","line","detail","art","progress"}|null,…],
+ *  "apps":[package,…] (the favourites on Home)}. */
 final class Promo {
     static volatile boolean on;
     /** Widget order for the film: Up Next and Weather, then Inputs with Now Playing, then Control. Smart Home is left
@@ -25,6 +26,8 @@ final class Promo {
     static Object[][] VIDEOS=BUILT_IN;
     static final String SOURCE="YouTube Music";
     static String SONG="Golden Hour",ARTIST="Nova Lane",ART=null;
+    /** The favourites on Home for a film ("apps" in promo.json), so the row is the same on any device; null keeps the owner's. */
+    static String[] APPS=null;
     static long SONG_LENGTH=412000,SONG_START=38000;
     static long since=0,offset=SONG_START;static boolean playing=true;
     /** The song's clock runs on the animation clock, so a film recorded in slow motion (animator scale) plays it at speed. */
@@ -34,7 +37,7 @@ final class Promo {
 
     /** promo.json in the external files dir, if there is one; otherwise the built-in content. */
     private static void restyle(Context context){
-        SONG="Golden Hour";ARTIST="Nova Lane";ART=null;SONG_LENGTH=412000;SONG_START=38000;VIDEOS=BUILT_IN;
+        SONG="Golden Hour";ARTIST="Nova Lane";ART=null;SONG_LENGTH=412000;SONG_START=38000;VIDEOS=BUILT_IN;APPS=null;
         java.io.File dir=context.getExternalFilesDir(null),f=dir==null?null:new java.io.File(dir,"promo.json");
         if(f==null||!f.isFile())return;
         try{
@@ -42,6 +45,7 @@ final class Promo {
             SONG=o.optString("song",SONG);ARTIST=o.optString("artist",ARTIST);
             SONG_LENGTH=o.optLong("length",SONG_LENGTH);SONG_START=o.optLong("start",SONG_START);
             if(o.has("art"))ART=new java.io.File(dir,o.getString("art")).getPath();
+            JSONArray apps=o.optJSONArray("apps");if(apps!=null){APPS=new String[apps.length()];for(int i=0;i<APPS.length;i++)APPS[i]=apps.optString(i);}
             JSONArray v=o.optJSONArray("videos");if(v==null)return;
             Object[][] out=new Object[BUILT_IN.length][];
             for(int i=0;i<out.length;i++){
