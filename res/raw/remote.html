@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0F">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TV Remote">
+<link rel="apple-touch-icon" href="/touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Luma Remote</title>
+<style>
+:root{--bg:#0A0A0F;--ink:#F5F5F7;--dim:rgba(235,235,245,.58);--faint:rgba(235,235,245,.32);--glass:rgba(255,255,255,.075);--glass2:rgba(255,255,255,.13);--stroke:rgba(255,255,255,.085);--accent:#8B8CFF;--accent2:#B07CFF;--ok:#30D158;--warn:#FFD60A;--bad:#FF453A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}
+body{background:radial-gradient(120% 60% at 0% 0%,rgba(110,100,255,.20),transparent 60%),radial-gradient(90% 55% at 100% 100%,rgba(176,124,255,.16),transparent 60%),var(--bg)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+#app{height:100%;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 18px);max-width:520px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;min-height:48px}
+.title{flex:1;min-width:0}
+.name{font-size:22px;font-weight:650;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:13px;margin-top:1px}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--warn);box-shadow:0 0 8px currentColor;color:var(--warn);animation:pulse 1.4s ease-in-out infinite}
+.status.on i{background:var(--ok);color:var(--ok);animation:none}
+.status.off i{background:var(--bad);color:var(--bad);animation:none}
+@keyframes pulse{50%{opacity:.35}}
+.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--stroke);transition:transform .25s cubic-bezier(.2,.9,.3,1.3),background .2s}
+.round.power{color:#FF6961}
+.down{transform:scale(.9)!important;background:var(--glass2)!important}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;padding:3px;border-radius:12px;background:rgba(118,118,128,.2);font-size:13.5px;font-weight:590}
+.seg button{position:relative;z-index:1;height:30px;border-radius:9px;color:var(--dim);transition:color .25s}
+.seg button[aria-selected=true]{color:var(--ink)}
+.seg .thumb{position:absolute;top:3px;left:3px;width:calc((100% - 6px)/3);height:30px;border-radius:9px;background:rgba(255,255,255,.16);box-shadow:0 3px 8px rgba(0,0,0,.25);transition:transform .38s cubic-bezier(.3,1.25,.4,1)}
+.seg.arrows .thumb{transform:translateX(100%)}
+.seg.air .thumb{transform:translateX(200%)}
+.pad{position:relative;flex:1;min-height:220px;border-radius:30px;overflow:hidden;touch-action:none;background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.03));border:1px solid var(--stroke);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 20px 50px rgba(0,0,0,.35)}
+.glow{position:absolute;left:0;top:0;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(160,150,255,.30),rgba(160,150,255,0) 65%);opacity:0;transition:opacity .35s;will-change:transform}
+.pad.touching .glow{opacity:1;transition:opacity .08s}
+.ripple{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:2px solid rgba(255,255,255,.7);pointer-events:none;animation:ripple .5s cubic-bezier(.2,.8,.3,1) forwards}
+.ripple.hold{border-color:var(--accent2)}
+@keyframes ripple{from{transform:scale(.3);opacity:1}to{transform:scale(1.5);opacity:0}}
+.finger{position:absolute;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.30),rgba(255,255,255,.07) 68%);border:1.5px solid rgba(255,255,255,.8);box-shadow:0 0 24px rgba(160,150,255,.4);animation:fin .18s cubic-bezier(.2,.9,.3,1.3);will-change:transform;transition:border-color .2s,background .2s}
+.finger.out{opacity:0;transition:opacity .22s}
+.pad.two .finger{border:2px solid rgba(200,185,255,1);background:radial-gradient(circle,rgba(150,130,255,.70),rgba(150,130,255,.22) 70%);box-shadow:0 0 30px rgba(150,130,255,.65)}
+.twoline{position:absolute;left:0;top:0;height:2px;margin-top:-1px;transform-origin:0 50%;pointer-events:none;background:linear-gradient(90deg,rgba(200,185,255,.25),rgba(200,185,255,.9),rgba(200,185,255,.25));opacity:0;transition:opacity .15s}
+.pad.two .twoline{opacity:1}
+@keyframes fin{from{transform:var(--t) scale(.5);opacity:0}}
+.hint{position:absolute;inset:auto 0 22px 0;text-align:center;color:var(--faint);font-size:12.5px;line-height:1.6;pointer-events:none;transition:opacity .4s}
+.pad.used .hint{opacity:0}
+.dpad{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+.pad.arrows .dpad{display:grid}
+.pad.arrows .hint,.pad.arrows .glow,.pad.air .glow{display:none}
+.airview{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+.pad.air .airview{display:grid}
+.pad.air .hint{bottom:18px}
+.orb{position:relative;width:min(62%,230px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(139,140,255,.20),rgba(139,140,255,.04) 62%,transparent 63%);border:1px solid rgba(255,255,255,.10)}
+.orb::before,.orb::after{content:'';position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.08)}
+.orb::before{inset:18%}.orb::after{inset:36%}
+.orb .dot{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;box-shadow:0 0 0 6px rgba(139,140,255,.25),0 6px 20px rgba(139,140,255,.6);will-change:transform}
+.orb.idle .dot{opacity:.45}
+.airstart{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;padding:14px 22px;border-radius:999px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:650;font-size:15px;box-shadow:0 10px 30px rgba(120,100,255,.45);pointer-events:auto}
+.pad.air.needstart .airstart{display:block}
+.aircenter{position:absolute;right:12px;top:12px;display:none;align-items:center;gap:6px;height:36px;padding:0 14px 0 10px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid var(--stroke);color:var(--ink);font-size:13.5px;font-weight:600;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);transition:transform .2s cubic-bezier(.2,.9,.3,1.4),background .2s}
+.aircenter svg{width:18px;height:18px;stroke-width:1.8}
+.aircenter:active{transform:scale(.93);background:rgba(255,255,255,.18)}
+.aircenter.done svg{animation:aim .7s cubic-bezier(.2,.8,.3,1)}
+@keyframes aim{0%{transform:scale(1)}30%{transform:scale(.7);color:var(--accent2)}100%{transform:scale(1)}}
+.pad.air .aircenter{display:flex}
+.pad.air.needstart .aircenter{display:none}
+.pad.air.needstart .orb{opacity:.25}
+.steps{margin:6px 0 14px;padding-left:20px;color:var(--dim);font-size:14px;line-height:1.5}
+.steps b{color:var(--ink);font-weight:600}
+.wide{display:block;width:100%;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:650;font-size:16px}
+.wheel{position:relative;width:min(80%,290px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.12),rgba(255,255,255,.05) 70%);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 40px rgba(0,0,0,.35)}
+.wheel .sector{position:absolute;inset:0;border-radius:50%;opacity:0;transition:opacity .25s;background:conic-gradient(from -45deg,rgba(255,255,255,.18) 0 90deg,transparent 90deg);-webkit-mask:radial-gradient(circle,transparent 34%,#000 34.5%);mask:radial-gradient(circle,transparent 34%,#000 34.5%)}
+.wheel .sector.on{opacity:1;transition:opacity .05s}
+.wheel i.tick{position:absolute;left:50%;top:50%;width:1px;height:50%;background:linear-gradient(transparent 68%,rgba(255,255,255,.08) 68%);transform-origin:0 0}
+.wheel .center{position:absolute;inset:32%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 18px rgba(0,0,0,.35);display:grid;place-items:center;font-size:15px;font-weight:650;letter-spacing:.02em;color:var(--ink);transition:transform .25s cubic-bezier(.2,.9,.3,1.4),background .2s}
+.wheel svg{position:absolute;width:30px;height:30px;stroke-width:2.2;color:rgba(235,235,245,.75);transition:color .2s,transform .25s cubic-bezier(.2,.9,.3,1.4)}
+.wheel .u{top:9%;left:50%;margin-left:-15px}.wheel .d{bottom:9%;left:50%;margin-left:-15px}.wheel .l{left:9%;top:50%;margin-top:-15px}.wheel .r{right:9%;top:50%;margin-top:-15px}
+.wheel .lit{color:var(--ink);transform:scale(1.25)}
+.wheel .center.lit{background:rgba(255,255,255,.2);transform:scale(.94)}
+.banner{position:absolute;left:14px;right:14px;top:14px;padding:12px 14px;border-radius:18px;background:rgba(20,20,28,.72);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--stroke);font-size:13px;color:var(--dim);display:none}
+.banner b{display:block;color:var(--ink);font-weight:600;font-size:14px;margin-bottom:2px}
+.noaccess .banner{display:block}
+.pill{position:absolute;left:50%;bottom:16px;transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:600;font-size:14px;white-space:nowrap;box-shadow:0 10px 30px rgba(120,100,255,.45);transition:transform .45s cubic-bezier(.3,1.3,.4,1),opacity .3s}
+.pill svg{width:20px;height:20px}
+.pill.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.keys{display:flex;justify-content:space-between;gap:10px}
+.key{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--stroke);transition:transform .3s cubic-bezier(.2,.9,.3,1.4),background .2s}
+.key svg{width:26px;height:26px}
+.bar{display:flex;gap:10px}
+.capsule{flex:1;display:flex;height:54px;border-radius:27px;background:var(--glass);border:1px solid var(--stroke);overflow:hidden}
+.capsule button{flex:1;display:grid;place-items:center;transition:background .2s}
+.capsule button.down{background:var(--glass2)!important;transform:none!important}
+.capsule .sep{width:1px;background:var(--stroke);margin:14px 0}
+.capsule.media{flex:0 0 116px}
+/* The edges fade only where there is more to scroll to: the first app sits crisp until the row moves. */
+.apps{--l:0px;--r:18px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 18px;margin:0 -18px;padding:2px 18px 2px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
+.apps::-webkit-scrollbar{display:none}
+.apps:empty{display:none}
+.app{flex:0 0 auto;width:108px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;scroll-snap-align:start;background:#1C1C22;border:1px solid var(--stroke);transition:transform .3s cubic-bezier(.2,.9,.3,1.4)}
+.app img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.app.down{transform:scale(.93)!important}
+.sheet{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s}
+.sheet.open{opacity:1;pointer-events:auto}
+.card{padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);border-radius:28px 28px 0 0;background:rgba(28,28,34,.92);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border-top:1px solid var(--stroke);transform:translateY(40px);transition:transform .45s cubic-bezier(.3,1.2,.4,1);max-width:520px;width:100%;margin:0 auto}
+.sheet.open .card{transform:none}
+.card h2{margin:0;font-size:17px;font-weight:650;flex:1}
+.card .top{display:flex;align-items:center;margin-bottom:12px}
+.card .done{color:var(--accent);font-weight:600;font-size:16px;padding:6px 2px}
+.field{display:flex;align-items:center;gap:8px;height:50px;padding:0 8px 0 16px;border-radius:14px;background:rgba(118,118,128,.24)}
+.field input{flex:1;min-width:0;height:100%;background:none;border:0;outline:0;color:var(--ink);font:17px -apple-system,system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+.field input::placeholder{color:var(--faint)}
+.clear{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--dim)}
+.clear svg{width:18px;height:18px}
+.note{margin-top:10px;color:var(--faint);font-size:12.5px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);z-index:20;max-width:calc(100% - 36px);transform:translate(-50%,-30px);opacity:0;padding:11px 16px;border-radius:16px;background:rgba(40,40,48,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--stroke);font-size:13.5px;text-align:center;pointer-events:none;transition:transform .4s cubic-bezier(.3,1.3,.4,1),opacity .3s}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.prefs .row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;border-bottom:1px solid var(--stroke)}
+.prefs .row:last-child{border-bottom:0}
+.prefs label{font-size:15px}
+.prefs small{display:block;color:var(--faint);font-size:12px}
+.prefs input[type=range]{-webkit-appearance:none;appearance:none;width:52%;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--p,50%),rgba(255,255,255,.16) var(--p,50%));outline:0}
+.prefs input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.prefs input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff}
+.toggle{position:relative;width:51px;height:31px;border-radius:16px;background:rgba(120,120,128,.32);transition:background .25s;flex:none}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.3);transition:transform .3s cubic-bezier(.3,1.3,.4,1)}
+.toggle[aria-checked=true]{background:var(--ok)}
+.toggle[aria-checked=true]::after{transform:translateX(20px)}
+.gate{position:fixed;inset:0;z-index:30;display:none;place-items:center;text-align:center;padding:32px;background:var(--bg)}
+.gate.show{display:grid}
+.gate h1{font-size:24px;letter-spacing:-.02em;margin:18px 0 8px}
+.gate p{color:var(--dim);margin:0 auto;max-width:300px}
+.qr{width:64px;height:64px;margin:0 auto;border-radius:16px;display:grid;place-items:center;background:var(--glass);border:1px solid var(--stroke)}
+.qr svg{width:32px;height:32px}
+#hap{position:absolute;left:-200px;opacity:0;pointer-events:none}
+@media (max-height:640px){.key{width:54px;height:54px}.capsule{height:48px}.app{width:92px}#app{gap:11px}}
+</style>
+</head>
+<body>
+<main id="app">
+  <header>
+    <div class="title"><div class="name" id="tv">Luma</div><div class="status" id="status"><i></i><span id="statusText">Connecting…</span></div></div>
+    <button class="round" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+    <button class="round power" data-key="power" aria-label="Power"><svg viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M6.7 6.9a7.4 7.4 0 1 0 10.6 0"/></svg></button>
+  </header>
+  <div class="seg" id="seg" role="tablist"><span class="thumb"></span><button role="tab" aria-selected="true" data-mode="pad">Touchpad</button><button role="tab" aria-selected="false" data-mode="arrows">D-pad</button><button role="tab" aria-selected="false" data-mode="air">Air</button></div>
+  <section class="pad" id="pad" aria-label="Touchpad">
+    <div class="glow" id="glow"></div>
+    <div class="twoline" id="twoline"></div>
+    <div class="hint" id="hint">Slide to move · Tap to click · Hold for more<br>Two fingers scroll · Two-finger tap goes back</div>
+    <div class="airview"><div class="orb idle" id="orb"><span class="dot" id="orbDot"></span></div></div>
+    <button class="airstart" id="airStart">Start Air Mouse</button>
+    <button class="aircenter" id="airCenter" aria-label="Center the pointer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3"/></svg>Center</button>
+    <div class="dpad"><div class="wheel" id="wheel"><span class="sector" id="sector"></span><i class="tick" style="transform:rotate(45deg)"></i><i class="tick" style="transform:rotate(135deg)"></i><i class="tick" style="transform:rotate(225deg)"></i><i class="tick" style="transform:rotate(315deg)"></i>
+      <svg class="u" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg><svg class="d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      <svg class="l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg><svg class="r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+      <div class="center">OK</div></div></div>
+    <div class="banner"><b>Allow the pointer on your TV</b>On the TV, open Luma → Settings → Phone remote → Pointer and typing. Volume, playback and apps work already.</div>
+    <button class="pill" id="pill"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12.5" rx="2.5"/><path d="M6.5 10h.01M9.8 10h.01M13.1 10h.01M16.4 10h.01M6.5 13.3h.01M9.8 13.3h.01M13.1 13.3h.01M16.4 13.3h.01M8.5 16h7"/></svg><span id="pillText">Type on the TV</span></button>
+  </section>
+  <div class="keys">
+    <button class="key" data-key="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+    <button class="key" data-key="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4.5 10.6 12 4.5l7.5 6.1V19a1 1 0 0 1-1 1H15v-5.2H9V20H5.5a1 1 0 0 1-1-1z"/></svg></button>
+    <button class="key" data-key="play" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M3.8 6.4v11.2l8-5.6z" fill="currentColor" stroke-width="1.2"/><path d="M15.4 6.6v10.8M20 6.6v10.8"/></svg></button>
+    <button class="key" id="kb" aria-label="Keyboard"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12.5" rx="2.5"/><path d="M6.5 10h.01M9.8 10h.01M13.1 10h.01M16.4 10h.01M6.5 13.3h.01M9.8 13.3h.01M13.1 13.3h.01M16.4 13.3h.01M8.5 16h7"/></svg></button>
+  </div>
+  <div class="bar">
+    <div class="capsule">
+      <button data-key="voldown" data-repeat aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><span class="sep"></span>
+      <button data-key="mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.4L12 5.6v12.8l-4.6-3.9H4z"/><path d="M16 9.2a4.2 4.2 0 0 1 0 5.6M18.6 6.8a7.6 7.6 0 0 1 0 10.4"/></svg></button><span class="sep"></span>
+      <button data-key="volup" data-repeat aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+    </div>
+    <div class="capsule media">
+      <button data-key="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 6.5v11"/><path d="M18 6.6v10.8L9.6 12z" fill="currentColor" stroke-width="1.2"/></svg></button><span class="sep"></span>
+      <button data-key="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M18 6.5v11"/><path d="M6 6.6v10.8l8.4-5.4z" fill="currentColor" stroke-width="1.2"/></svg></button>
+    </div>
+  </div>
+  <div class="apps" id="apps"></div>
+</main>
+<div class="sheet" id="sheet">
+  <div class="card">
+    <div class="top"><h2>Type on the TV</h2><button class="done" id="done">Done</button></div>
+    <div class="field"><input id="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Search"><button class="clear" id="clear" aria-label="Clear"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+    <div class="note" id="note">Letters appear on the TV as you type. Search sends them.</div>
+  </div>
+</div>
+<div class="sheet" id="prefsSheet">
+  <div class="card prefs">
+    <div class="top"><h2>Remote settings</h2><button class="done" id="prefsDone">Done</button></div>
+    <div class="row"><label for="speed">Pointer speed</label><input type="range" id="speed" min="0.4" max="2.2" step="0.05"></div>
+    <div class="row"><label for="scrollSpeed">Scrolling speed<small>Two fingers on the touchpad</small></label><input type="range" id="scrollSpeed" min="0.3" max="3" step="0.05"></div>
+    <div class="row"><label>Natural scrolling<small>Content follows your fingers</small></label><button class="toggle" role="switch" id="natural" aria-label="Natural scrolling"></button></div>
+    <div class="row"><label>Haptics</label><button class="toggle" role="switch" id="haptics" aria-label="Haptics"></button></div>
+  </div>
+</div>
+<div class="sheet" id="secureSheet">
+  <div class="card">
+    <div class="top"><h2>Air Mouse</h2><button class="done" id="secureDone">Cancel</button></div>
+    <p class="note" style="margin:0 0 6px;font-size:14px;color:var(--dim)">Point your phone at the TV and move it, like a Magic Remote. Phones share their motion sensors only with secure pages, so Air Mouse opens the TV's secure page. Its certificate was made by your TV, on your Wi-Fi, so your phone doesn't know it yet and warns you once:</p>
+    <ol class="steps"><li>iPhone: <b>Show Details</b>, then <b>visit this website</b>.</li><li>Android: <b>Advanced</b>, then <b>Proceed</b>.</li></ol>
+    <button class="wide" id="secureGo">Open Air Mouse</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="gate" id="gate"><div><div class="qr"><svg viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M8 12h8"/></svg></div><h1>Scan the code on your TV</h1><p id="gateText">Open Home on the TV and point your phone's camera at the code in the corner.</p></div></div>
+<label id="hap"><input type="checkbox" switch></label>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+// The token is the code's path. It is kept, so a bookmark or a Home Screen icon works without scanning again.
+let token=(location.pathname.match(/^\/([A-Za-z0-9]{8})$/)||[])[1];
+try{if(token)localStorage.setItem('luma.k',token.toUpperCase());else token=localStorage.getItem('luma.k')}catch(e){}
+token=token&&token.toUpperCase();
+const pad=$('pad'),glow=$('glow'),status=$('status'),statusText=$('statusText'),toast=$('toast');
+let ws=null,open=false,backoff=400,lastPong=0,access=true,field={edit:false},mode='pad',toastTimer=0;
+
+/* ---------- Settings (kept on this phone) ---------- */
+const prefs=Object.assign({speed:1,scroll:1,natural:true,haptics:true},(()=>{try{return JSON.parse(localStorage.getItem('luma.prefs')||'{}')}catch(e){return{}}})());
+function savePrefs(){try{localStorage.setItem('luma.prefs',JSON.stringify(prefs))}catch(e){}}
+
+/* ---------- Feedback ---------- */
+const hap=$('hap');
+function tick(strong){if(!prefs.haptics)return;if(navigator.vibrate)navigator.vibrate(strong?18:7);else try{hap.click()}catch(e){}}
+function say(text){toast.textContent=text;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2600)}
+
+/* ---------- Connection ---------- */
+function setStatus(kind,text){status.className='status '+kind;statusText.textContent=text}
+function gate(text){if(text)$('gateText').textContent=text;$('gate').classList.add('show')}
+const QA_POST=new URLSearchParams(location.search).has('post'); // QA: ?post tries the request fallback after one failed WebSocket
+const secure=location.protocol==='https:',sensors=window.isSecureContext; // motion sensors need a secure page
+let tlsPort=0,posting=false,outbox=[],inflight=false,lastPost=0;
+const clientId=Math.random().toString(36).slice(2)+Date.now().toString(36);
+function send(m){
+  if(posting){if(!open)return false;outbox.push(m);pump();return true}
+  if(open&&ws.readyState===1){ws.send(m);return true}return false}
+function handle(m){const c=m[0],a=m.slice(2);
+  if(c==='o'){lastPong=Date.now();return}
+  if(c==='h'){const h=JSON.parse(a||'{}');if(h.name)$('tv').textContent=h.name;access=h.access!==false;tlsPort=h.tls||0;pad.classList.toggle('noaccess',!access);setStatus('on',access?'Connected':'Connected · pointer off');return}
+  if(c==='f'){field=JSON.parse(a||'{}');syncPill();return}
+  if(c==='x'){say(a);tick(true)}}
+function connect(){
+  if(!token){gate();return}
+  if(posting||ws&&(ws.readyState===0||ws.readyState===1))return;
+  setStatus('','Connecting…');
+  ws=new WebSocket(`${secure?'wss':'ws'}://${location.host}/ws?k=${QA_POST?'':token}`);
+  ws.onopen=()=>{open=true;backoff=400;lastPong=Date.now();setStatus('on',access?'Connected':'Connected · pointer off');loadApps()};
+  ws.onmessage=e=>handle(e.data);
+  ws.onclose=()=>{const was=open;open=false;
+    // Safari keeps WebSockets away from a certificate the user accepted only for pages: the secure page then talks
+    // to the TV with plain requests instead.
+    if(!was&&(secure||QA_POST)){posting=true;startPosting();return}
+    if(!was){fetch(`/apps?k=${token}`).then(r=>{if(r.status===403){try{localStorage.removeItem('luma.k')}catch(e){}gate('This code is no longer valid. Scan the code on the TV again.')}}).catch(()=>{})}
+    setStatus(was?'':'off',was?'Reconnecting…':'Can\u2019t reach the TV');
+    clearTimeout(connect.t);connect.t=setTimeout(connect,backoff);backoff=Math.min(backoff*1.7,5000)};
+  ws.onerror=()=>{};
+}
+/* Posting: commands go out in batches, one request at a time; moves and scrolls that piled up meanwhile are added
+   together. Every reply carries what the TV has to say; with nothing to send the page still asks once a second. */
+function coalesce(list){const out=[];for(const m of list){const t=m[0],prev=out[out.length-1];
+  if((t==='m'||t==='s')&&m[1]===' '&&prev&&prev[0]===t&&prev[1]===' '){const a=prev.slice(2).split(' ').map(Number),b=m.slice(2).split(' ').map(Number);out[out.length-1]=`${t} ${(a[0]+b[0]).toFixed(1)} ${(a[1]+b[1]).toFixed(1)}`}
+  else out.push(m)}return out}
+function pump(){
+  if(!posting||inflight||document.hidden)return;
+  if(!outbox.length&&Date.now()-lastPost<900)return;
+  inflight=true;const body=coalesce(outbox.splice(0)).join('\n');
+  fetch(`/c?k=${token}&i=${clientId}`,{method:'POST',body,cache:'no-store'})
+    .then(r=>{if(r.status===403){gate('This code is no longer valid. Scan the code on the TV again.');throw 0}return r.text()})
+    .then(t=>{lastPost=Date.now();if(!open){open=true;setStatus('on',access?'Connected':'Connected · pointer off');loadApps()}for(const m of t.split('\n'))if(m)handle(m)})
+    .catch(()=>{open=false;setStatus('off','Can\u2019t reach the TV')})
+    .finally(()=>{inflight=false;if(outbox.length)requestAnimationFrame(pump)})}
+function startPosting(){setStatus('','Connecting…');outbox.push('p');inflight=false;pump();setInterval(pump,1000)}
+setInterval(()=>{if(!open||posting)return;send('p');if(Date.now()-lastPong>25000){try{ws.close()}catch(e){}}},10000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){airStop();return}if(mode==='air'&&sensors)airStart(false);if(posting){pump();return}if(!open)connect();else send('p')});
+window.addEventListener('pageshow',()=>{if(!open&&!posting)connect()});
+
+/* ---------- Touchpad ---------- */
+const pts=new Map();let g=null,acc={x:0,y:0},scr={x:0,y:0},raf=0;
+function flush(){raf=0;
+  if(open&&!posting&&ws.bufferedAmount>2048){raf=requestAnimationFrame(flush);return} // slow Wi-Fi: keep adding up, never queue
+  if(acc.x||acc.y){send(`m ${acc.x.toFixed(1)} ${acc.y.toFixed(1)}`);acc.x=acc.y=0}
+  if(scr.x||scr.y){send(`s ${scr.x.toFixed(1)} ${scr.y.toFixed(1)}`);scr.x=scr.y=0}}
+function queue(){if(!raf)raf=requestAnimationFrame(flush)}
+// Pointer acceleration, in thousandths of the TV's width per point: precise when slow, across the screen in one quick
+// swipe. Speed is measured per event, so the pointer stops the moment the finger does: nothing glides on afterwards.
+function gain(v){return (1.15+Math.min(2.6,v*2.2))*prefs.speed}
+function ripple(x,y,hold){const r=document.createElement('div');r.className='ripple'+(hold?' hold':'');const b=pad.getBoundingClientRect();r.style.left=(x-b.left)+'px';r.style.top=(y-b.top)+'px';pad.appendChild(r);setTimeout(()=>r.remove(),520)}
+/* Each finger on the pad shows where it is; with two, they light up together and a line joins them (scrolling). */
+const twoline=$('twoline');
+function mark(p,x,y){if(!p.el){if(mode==='arrows')return;p.el=document.createElement('div');p.el.className='finger';pad.appendChild(p.el)}
+  const b=pad.getBoundingClientRect(),t=`translate(${(x-b.left).toFixed(1)}px,${(y-b.top).toFixed(1)}px)`;p.el.style.setProperty('--t',t);p.el.style.transform=t;p.lx=x-b.left;p.ly=y-b.top}
+function marks(){const two=[...pts.values()].filter(p=>p.el);pad.classList.toggle('two',two.length>=2);
+  if(two.length>=2){const a=two[0],c=two[1],d=Math.hypot(c.lx-a.lx,c.ly-a.ly);twoline.style.width=d+'px';twoline.style.transform=`translate(${a.lx}px,${a.ly}px) rotate(${Math.atan2(c.ly-a.ly,c.lx-a.lx)}rad)`}}
+function unmark(p){if(!p||!p.el)return;const el=p.el;el.classList.add('out');setTimeout(()=>el.remove(),240)}
+function moveGlow(x,y){const b=pad.getBoundingClientRect();glow.style.transform=`translate(${x-b.left}px,${y-b.top}px)`}
+pad.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.pill'))return;
+  pad.setPointerCapture(e.pointerId);const np={x:e.clientX,y:e.clientY,t:e.timeStamp};pts.set(e.pointerId,np);mark(np,e.clientX,e.clientY);marks();
+  if(pts.size===1){g={t:e.timeStamp,moved:0,most:1,done:false,x:e.clientX,y:e.clientY,steps:{x:0,y:0},zone:mode==='arrows'?zone(e.clientX,e.clientY):null};
+    clearTimeout(g.hold);g.hold=setTimeout(()=>hold(),mode==='arrows'?420:520);
+    if(mode==='pad'){pad.classList.add('touching');moveGlow(e.clientX,e.clientY);send('d')}else if(mode==='air')air.freeze=Infinity;else light(g.zone,true)}
+  else if(g){g.most=Math.max(g.most,pts.size);clearTimeout(g.hold)}
+});
+function hold(){if(!g||g.moved>10||pts.size!==1)return;g.done=true;
+  if(mode==='pad'||mode==='air'){send('l');tick(true);ripple(g.x,g.y,true)}
+  else if(g.zone&&g.zone!=='ok'){g.repeat=setInterval(()=>{send('k '+g.zone);tick()},130)}
+  else{send('l');tick(true)}}
+pad.addEventListener('pointermove',e=>{
+  const p=pts.get(e.pointerId);if(!p||!g)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y,dt=Math.max(1,e.timeStamp-p.t);p.x=e.clientX;p.y=e.clientY;p.t=e.timeStamp;
+  if(p.el){mark(p,e.clientX,e.clientY);marks()}
+  g.moved+=Math.hypot(dx,dy);if(g.moved>10)clearTimeout(g.hold);
+  if(mode==='arrows'){if(pts.size===1)swipe(dx,dy);return}
+  if(mode==='air'){if(g.moved>10){const k=1.6*prefs.scroll*(prefs.natural?1:-1);scr.x+=dx*k;scr.y+=dy*k;queue()}return}
+  if(pts.size===1){const k=gain(Math.hypot(dx,dy)/dt);acc.x+=dx*k;acc.y+=dy*k;moveGlow(e.clientX,e.clientY);pad.classList.add('used')}
+  else if(pts.size===2){const k=1.2*prefs.scroll*(prefs.natural?1:-1);scr.x+=dx*k;scr.y+=dy*k;g.travel=(g.travel||0)+Math.hypot(dx,dy)/2;if(g.travel>34){g.travel=0;tick()}}
+  queue();
+});
+function end(e){
+  const gone=pts.get(e.pointerId);
+  if(!pts.delete(e.pointerId))return;
+  unmark(gone);marks();if(!g)return;
+  if(pts.size>0)return;
+  clearTimeout(g.hold);clearInterval(g.repeat);
+  const quick=e.timeStamp-g.t<320&&g.moved<12;
+  if(mode==='air'){air.freeze=performance.now()+180;if(!g.done&&quick&&e.type==='pointerup'){if(g.most===1){send('c');tick();ripple(g.x,g.y)}else if(g.most===2){send('k back');tick()}}}
+  else if(mode==='pad'){pad.classList.remove('touching');flush();send('u');
+    if(!g.done&&quick&&e.type==='pointerup'){if(g.most===1){send('c');tick();ripple(g.x,g.y)}else if(g.most===2){send('k back');tick()}}}
+  else{light(g.zone,false);if(!g.done&&quick&&g.zone&&e.type==='pointerup'){send('k '+g.zone);tick()}}
+  g=null;
+}
+pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
+pad.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---------- Arrows ---------- */
+const wheel=$('wheel');
+function zone(x,y){const b=wheel.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2,dx=x-cx,dy=y-cy,r=Math.hypot(dx,dy);
+  if(r<b.width*.18)return 'ok';return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}
+const sector=$('sector'),turn={up:0,right:90,down:180,left:270};
+function light(z,on){const el=z==='ok'?wheel.querySelector('.center'):z?wheel.querySelector('.'+z[0]):null;if(el)el.classList.toggle('lit',on);
+  if(z&&z!=='ok'){if(on)sector.style.transform=`rotate(${turn[z]}deg)`;sector.classList.toggle('on',on)}}
+// Swiping steps the focus one item per 44 points, the way the Siri Remote's clickpad does.
+function swipe(dx,dy){g.steps.x+=dx;g.steps.y+=dy;const s=44;
+  while(Math.abs(g.steps.x)>=s||Math.abs(g.steps.y)>=s){g.done=true;light(g.zone,false);g.zone=null;
+    let k;if(Math.abs(g.steps.x)>=Math.abs(g.steps.y)){k=g.steps.x>0?'right':'left';g.steps.x-=Math.sign(g.steps.x)*s;g.steps.y*=.5}
+    else{k=g.steps.y>0?'down':'up';g.steps.y-=Math.sign(g.steps.y)*s;g.steps.x*=.5}
+    send('k '+k);tick();light(k,true);setTimeout(()=>light(k,false),160)}}
+const seg=$('seg'),hint=$('hint');
+const HINTS={pad:'Slide to move \u00b7 Tap to click \u00b7 Hold for more<br>Two fingers scroll \u00b7 Two-finger tap goes back',
+  air:'Aim at the TV and move the phone \u00b7 Center re-aims<br>Tap to click \u00b7 Swipe to scroll \u00b7 Hold for more'};
+function setMode(m,user){
+  if(m==='air'&&!sensors){$('secureSheet').classList.add('open');tick();return}
+  mode=m;seg.classList.toggle('arrows',m==='arrows');seg.classList.toggle('air',m==='air');
+  pad.classList.toggle('arrows',m==='arrows');pad.classList.toggle('air',m==='air');
+  if(HINTS[m])hint.innerHTML=HINTS[m];pad.classList.remove('used');
+  for(const x of seg.querySelectorAll('button'))x.setAttribute('aria-selected',x.dataset.mode===m);
+  try{localStorage.setItem('luma.mode',m)}catch(e){}
+  if(m==='air')airStart(user);else airStop();
+}
+seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tick();setMode(b.dataset.mode,true)});
+$('secureDone').addEventListener('click',()=>$('secureSheet').classList.remove('open'));
+$('secureSheet').addEventListener('pointerdown',e=>{if(e.target===$('secureSheet'))$('secureSheet').classList.remove('open')});
+$('secureGo').addEventListener('click',()=>{
+  if(!tlsPort){say('The TV is still preparing its secure page. Try again in a moment.');return}
+  location.href=`https://${location.hostname}:${tlsPort}/${token}?air`});
+
+/* ---------- Air Mouse ----------
+   As TV Pointer does with Core Motion: the gyroscope's turn rates move the pointer, and gravity from the same motion
+   sample (fused from gyroscope and accelerometer) says which way is up. Turning the phone about the room's vertical
+   moves the pointer sideways at any tilt; tilting its top up or down moves it up and down. A gyroscope reads a small
+   steady turn even when still: that drift is learned while the hand rests (and measured on Center) and taken out.
+   Slow turns move precisely, quick ones further; hand tremor is ignored; a touch on the pad holds the pointer for the
+   click; the sensors stop when the page is hidden. */
+const orb=$('orb'),orbDot=$('orbDot');
+const air={on:false,oUp:[0,.7,.7],oSeen:false,g:null,sign:1,bias:[0,0,0],still:0,cal:null,fx:0,fy:0,last:0,freeze:0,heard:false,lean:{x:0,y:0}};
+const RAD=Math.PI/180;
+function onOrient(e){if(e.beta==null)return;const b=e.beta*RAD,g=(e.gamma||0)*RAD;air.oUp=[-Math.cos(b)*Math.sin(g),Math.sin(b),Math.cos(b)*Math.cos(g)];air.oSeen=true}
+function onMotion(e){
+  const r=e.rotationRate;if(!r||r.alpha==null)return;air.heard=true;
+  const now=performance.now();
+  // The sensor's own sample interval (milliseconds in Chrome, seconds in older Safari) rather than when the page heard it.
+  let dt=e.interval>0?(e.interval>1?e.interval/1000:e.interval):(air.last?(now-air.last)/1000:0);air.last=now;
+  dt=Math.min(.05,Math.max(0,dt));if(!dt)return;
+  const raw=[r.beta||0,r.gamma||0,r.alpha||0]; // turn rates about the phone's x, y and z axes, in °/s
+  const w=[raw[0]-air.bias[0],raw[1]-air.bias[1],raw[2]-air.bias[2]];
+  // Drift: what the gyroscope reads while the phone rests.
+  const rest=Math.hypot(w[0],w[1],w[2])<1.6;
+  air.still=rest?air.still+dt:0;
+  if(air.cal){const c=air.cal;for(let i=0;i<3;i++){c.sum[i]+=raw[i];c.lo[i]=Math.min(c.lo[i],raw[i]);c.hi[i]=Math.max(c.hi[i],raw[i])}c.n++;
+    // Taken only if the phone was held still the whole time (the readings stayed within a few °/s).
+    if(now>c.until){if(c.n>8&&c.hi.every((h,i)=>h-c.lo[i]<4))air.bias=c.sum.map(v=>v/c.n);air.cal=null}}
+  else if(air.still>.6)for(let i=0;i<3;i++)air.bias[i]+=(raw[i]-air.bias[i])*.006;
+  // Up, from gravity in this same sample; its sign is checked against the orientation (browsers differ).
+  let up=air.oUp;const G=e.accelerationIncludingGravity,A=e.acceleration;
+  if(G&&G.x!=null){const v=[G.x-(A&&A.x||0),G.y-(A&&A.y||0),G.z-(A&&A.z||0)],n=Math.hypot(v[0],v[1],v[2]);
+    if(n>4){for(let i=0;i<3;i++)v[i]/=n;
+      if(air.oSeen){const d=v[0]*air.oUp[0]+v[1]*air.oUp[1]+v[2]*air.oUp[2];if(Math.abs(d)>.6)air.sign=d>0?1:-1}
+      for(let i=0;i<3;i++)v[i]*=air.sign;
+      if(!air.g)air.g=v;else for(let i=0;i<3;i++)air.g[i]+=(v[i]-air.g[i])*.35;
+      const m=Math.hypot(air.g[0],air.g[1],air.g[2])||1;up=[air.g[0]/m,air.g[1]/m,air.g[2]/m]}}
+  const yaw=w[0]*up[0]+w[1]*up[1]+w[2]*up[2],pitch=w[0];
+  const dz=v=>Math.abs(v)<1.4?0:v-Math.sign(v)*1.4;
+  air.fx=.45*air.fx+.55*dz(yaw);air.fy=.45*air.fy+.55*dz(pitch);
+  air.lean.x=air.lean.x*.86+Math.max(-1,Math.min(1,-air.fx/90))*.14;air.lean.y=air.lean.y*.86+Math.max(-1,Math.min(1,-air.fy/90))*.14;
+  if(now<air.freeze)return;
+  // Thousandths of the TV's width per degree: about 45° across the screen when slow, 25° when quick.
+  const speed=Math.hypot(air.fx,air.fy),k=22*prefs.speed*(.8+Math.min(1,speed/110));
+  const dx=-air.fx*dt*k,dy=-air.fy*dt*k;
+  if(Math.abs(dx)+Math.abs(dy)>.01){acc.x+=dx;acc.y+=dy;queue()}
+}
+/* Center: the pointer jumps to the middle of the TV, and while the phone is held still for a moment, its gyroscope's
+   drift is measured afresh. Point at the middle of the screen and tap it to line the two up. */
+function airCenter(){send('z');tick(true);air.fx=air.fy=0;air.freeze=performance.now()+250;air.cal={until:performance.now()+700,sum:[0,0,0],lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9],n:0};
+  const c=$('airCenter');c.classList.remove('done');void c.offsetWidth;c.classList.add('done')}
+function drawOrb(){if(!air.on)return;const R=orb.clientWidth*.32;orbDot.style.transform=`translate(${(air.lean.x*R).toFixed(1)}px,${(air.lean.y*R).toFixed(1)}px)`;orb.classList.toggle('idle',Math.abs(air.fx)+Math.abs(air.fy)<1);requestAnimationFrame(drawOrb)}
+function listen(){window.addEventListener('devicemotion',onMotion);window.addEventListener('deviceorientation',onOrient);
+  air.on=true;air.last=0;air.heard=false;pad.classList.remove('needstart');requestAnimationFrame(drawOrb);
+  send('d');setTimeout(()=>send('u'),400);
+  setTimeout(()=>{if(air.on&&!air.heard)say('This phone isn\u2019t sharing its motion sensors.')},1500)}
+function airStart(user){
+  if(air.on)return;
+  const ask=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
+  if(!ask){listen();return}
+  if(!user){pad.classList.add('needstart');return} // iPhone asks only after a tap
+  DeviceMotionEvent.requestPermission().then(r=>{if(r==='granted'){if(DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{});listen()}else{pad.classList.add('needstart');say('Allow Motion & Orientation Access for this page to use Air Mouse.')}}).catch(()=>pad.classList.add('needstart'))}
+function airStop(){if(!air.on)return;air.on=false;window.removeEventListener('devicemotion',onMotion);window.removeEventListener('deviceorientation',onOrient);air.fx=air.fy=0;air.g=null}
+$('airStart').addEventListener('click',e=>{e.stopPropagation();tick();airStart(true)});
+$('airStart').addEventListener('pointerdown',e=>e.stopPropagation());
+$('airCenter').addEventListener('click',e=>{e.stopPropagation();airCenter()});
+$('airCenter').addEventListener('pointerdown',e=>e.stopPropagation());
+
+/* ---------- Keys ---------- */
+for(const b of document.querySelectorAll('[data-key]')){
+  let rep=0,delay=0;
+  const stop=()=>{b.classList.remove('down');clearTimeout(delay);clearInterval(rep)};
+  b.addEventListener('pointerdown',e=>{b.classList.add('down');const k=b.dataset.key;
+    if(!send('k '+k)){say('The TV is not connected yet.');return}
+    tick(k==='power');
+    if(b.hasAttribute('data-repeat'))delay=setTimeout(()=>{rep=setInterval(()=>{send('k '+k);tick()},140)},420)});
+  b.addEventListener('pointerup',stop);b.addEventListener('pointercancel',stop);b.addEventListener('pointerleave',stop);
+}
+
+/* ---------- Keyboard ---------- */
+const sheet=$('sheet'),input=$('input'),pill=$('pill');let typing=0,lastSent='';
+function syncPill(){const show=field.edit&&!sheet.classList.contains('open');
+  $('pillText').textContent=field.hint?`Type in “${field.hint.slice(0,24)}”`:'Type on the TV';pill.classList.toggle('show',show)}
+function openKeyboard(){
+  input.value=field.edit&&!field.password?(field.text||''):'';lastSent=input.value;
+  input.placeholder=field.hint||'Search';
+  sheet.classList.add('open');pill.classList.remove('show');
+  input.focus({preventScroll:true});tick();
+  if(!field.edit)$('note').textContent='Select a text field on the TV, then type here.';else $('note').textContent='Letters appear on the TV as you type. Search sends them.'}
+function closeKeyboard(){flushText();input.blur();sheet.classList.remove('open');syncPill()}
+function flushText(){clearTimeout(typing);typing=0;if(input.value!==lastSent){lastSent=input.value;send('t '+input.value)}}
+input.addEventListener('input',()=>{if(!typing)typing=setTimeout(flushText,70)});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();flushText();setTimeout(()=>send('e'),60);tick();closeKeyboard()}});
+$('kb').addEventListener('click',openKeyboard);pill.addEventListener('click',openKeyboard);
+$('done').addEventListener('click',closeKeyboard);
+$('clear').addEventListener('click',()=>{input.value='';flushText();input.focus();tick()});
+sheet.addEventListener('pointerdown',e=>{if(e.target===sheet)closeKeyboard()});
+
+/* ---------- Apps ---------- */
+let appsLoaded=false;
+function loadApps(){if(appsLoaded)return;
+  fetch(`/apps?k=${token}`).then(r=>r.json()).then(list=>{appsLoaded=true;const box=$('apps');box.textContent='';
+    for(const a of list){const b=document.createElement('button');b.className='app';b.setAttribute('aria-label',a.n);
+      const img=document.createElement('img');img.loading='lazy';img.alt=a.n;img.src=`/icon?k=${token}&p=${encodeURIComponent(a.p)}`;b.appendChild(img);
+      b.addEventListener('pointerdown',()=>b.classList.add('down'));for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>b.classList.remove('down'));
+      b.addEventListener('click',()=>{if(send('a '+a.p)){tick();say('Opening '+a.n)}});box.appendChild(b)}
+    edges()}).catch(()=>{})}
+const appsRow=$('apps');
+function edges(){const max=appsRow.scrollWidth-appsRow.clientWidth,x=appsRow.scrollLeft;
+  appsRow.style.setProperty('--l',Math.min(18,Math.max(0,x))+'px');appsRow.style.setProperty('--r',Math.min(18,Math.max(0,max-x))+'px')}
+appsRow.addEventListener('scroll',edges,{passive:true});window.addEventListener('resize',edges);
+
+/* ---------- Settings sheet ---------- */
+const prefsSheet=$('prefsSheet');
+function paintRange(r){r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%')}
+for(const [id,key] of [['speed','speed'],['scrollSpeed','scroll']]){const r=$(id);r.value=prefs[key];paintRange(r);
+  r.addEventListener('input',()=>{prefs[key]=+r.value;paintRange(r);savePrefs()});r.addEventListener('change',()=>tick())}
+for(const id of ['natural','haptics']){const b=$(id);b.setAttribute('aria-checked',prefs[id]);
+  b.addEventListener('click',()=>{prefs[id]=!prefs[id];b.setAttribute('aria-checked',prefs[id]);savePrefs();tick()})}
+$('gear').addEventListener('click',()=>{tick();prefsSheet.classList.add('open')});
+$('prefsDone').addEventListener('click',()=>prefsSheet.classList.remove('open'));
+prefsSheet.addEventListener('pointerdown',e=>{if(e.target===prefsSheet)prefsSheet.classList.remove('open')});
+
+// The mode last used on this phone (the secure page opens straight in Air Mouse).
+try{const saved=new URLSearchParams(location.search).has('air')?'air':localStorage.getItem('luma.mode');if(saved==='arrows'||saved==='air'&&sensors)setMode(saved,false)}catch(e){}
+connect();
+})();
+</script>
+</body>
+</html>

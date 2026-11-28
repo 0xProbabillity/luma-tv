@@ -1,4 +1,6 @@
 <resources>
     <!-- Replaced at build time by LUMA_GREETING or .local/greeting.txt (build.sh). -->
     <string name="greeting">Hello</string>
+    <string name="remote_service_label">Luma Phone Remote</string>
+    <string name="remote_service_description">Lets your phone control this TV on your Wi-Fi: Luma shows a code on Home, and your phone becomes a touchpad and keyboard for any app. Luma moves a pointer, taps where you tap, types into the text field you select and presses Back and Home. It reads only the text field that has the focus, and only while a phone is connected. Nothing leaves your home network.</string>
 </resources>

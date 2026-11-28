@@ -60,6 +60,19 @@ works on any Android TV.
     itself on November 15. Settings → *Ends* → *When I turn it off* keeps it all year.
   - `adb shell am start -n dev.luma.tv/.MainActivity --es luma.date 2026-12-31T23:59` previews any day (`now`
     ends it).
+- **Your phone is the remote.** Settings → *Phone remote* shows a small code on Home; scan it with any phone and
+  the remote opens in its browser, with no app to install and no account. A *Touchpad* moves a pointer in any app
+  (tap to click, two fingers to scroll; the pad shows both fingers), a *D-pad* moves the focus with OK in the
+  middle, and *Air Mouse* moves the pointer as you point the phone at the TV (*Center* brings it back). Type on the
+  phone and the text appears in the TV's text field; volume, playback, power and your favourite apps are one tap
+  away.
+  - The pointer and typing need *Luma Phone Remote* turned on once in the TV's Accessibility settings; volume,
+    playback, power and apps work without it.
+  - Before Android 13, apps can't press arrow keys in other apps. On those TVs *Arrows and OK* uses the TV's own
+    USB debugging (the TV asks once whether to allow Luma) so the D-pad and scrolling work everywhere, YouTube
+    included.
+  - Air Mouse needs the phone's motion sensors, which browsers show only to secure pages: the TV makes its own
+    certificate, and the phone asks once whether to trust it.
 - **Home layouts.** Settings → *Home layout*: everything, six or three favourites (with the scene buttons, if you
   have House Control TV), or just your apps over the wallpaper.
 - **Feels like a TV, not a phone.** Springy focus, cards that tilt toward the direction you move, a pill that
@@ -75,6 +88,11 @@ works on any Android TV.
 
 <p align="center">
   <img src="docs/christmas.jpg" width="100%" alt="Christmas mode: snow over a lit stone bridge, a countdown to Christmas under the greeting, and snow on the app cards">
+</p>
+
+<p align="center">
+  <img src="docs/remote.jpg" width="49%" alt="Phone remote: a phone showing the touchpad next to the TV, with Luma's Home and the code in its corner">
+  <img src="docs/air-mouse.jpg" width="49%" alt="Air Mouse: the phone points at the TV, and the pointer follows it across Home">
 </p>
 
 <p align="center">
@@ -170,8 +188,16 @@ the couch.
 
 ## Privacy
 
-Luma has no analytics, advertising ID, accessibility service or account. The list of apps, your favourites,
-your name and settings stay on the TV. Day and night come from the TV's clock and time zone, not its location. It goes online for these things only: House Control TV on the TV itself (`127.0.0.1`), for the
+Luma has no analytics, advertising ID or account. The list of apps, your favourites,
+your name and settings stay on the TV.
+
+Phone remote is off until you turn it on. Then Luma runs a small web server on the TV (port 8642) for phones on
+your Wi-Fi; it answers only a phone that scanned the code, whose secret is in the link, and *New code* disconnects
+every phone. Nothing goes through the internet. Its accessibility service, *Luma Phone Remote*, is off until you
+allow it: it moves the pointer, taps where you tap, types into the text field you select and presses Back and
+Home, and it reads only the text field in focus, only while a phone is connected. *Arrows and OK* (before
+Android 13) connects to the TV's own debugging port on `127.0.0.1` with a key kept in Luma's private storage, only
+while a phone is connected and for a minute after. Turning off USB debugging or Phone remote ends all of it. Day and night come from the TV's clock and time zone, not its location. It goes online for these things only: House Control TV on the TV itself (`127.0.0.1`), for the
 3D preview, and only when House Control is installed (that web view refuses every other address); the weather,
 from [Open-Meteo](https://open-meteo.com) (no account or key; the request carries only the rounded coordinates of
 the city); the city itself, which Luma asks [GeoJS](https://www.geojs.io) (or [ipwho.is](https://ipwho.is) if it

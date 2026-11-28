@@ -96,7 +96,7 @@ public final class MainActivity extends Activity {
             long ms=now()%60000;handler.postDelayed(this,Math.min(15000,60000-ms+40));
         }
     };
-    private static final String[] FIRST = {"com.google.android.youtube.tv", "com.netflix.ninja", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus", "com.spotify.tv.android", "com.google.android.youtube.tvmusic"};
+    static final String[] FIRST = {"com.google.android.youtube.tv", "com.netflix.ninja", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus", "com.spotify.tv.android", "com.google.android.youtube.tvmusic"};
 
     @Override public void onCreate(Bundle state) {
         creationStarted=SystemClock.uptimeMillis();
@@ -118,6 +118,7 @@ public final class MainActivity extends Activity {
         IntentFilter filter=new IntentFilter();filter.addAction(Intent.ACTION_PACKAGE_ADDED);filter.addAction(Intent.ACTION_PACKAGE_REMOVED);filter.addAction(Intent.ACTION_PACKAGE_CHANGED);filter.addDataScheme("package");
         registerReceiver(packages,filter);
         createShell();
+        Remote remote=Remote.get(this);remote.setListener(this::remoteChanged);remote.sync();
         processMillis=creationStarted-android.os.Process.getStartUptimeMillis();createMillis=SystemClock.uptimeMillis()-creationStarted;
         root.getViewTreeObserver().addOnDrawListener(new ViewTreeObserver.OnDrawListener(){public void onDraw(){
             if(firstDrawMillis!=0)return;firstDrawMillis=SystemClock.uptimeMillis()-creationStarted;
@@ -139,6 +140,8 @@ public final class MainActivity extends Activity {
         syncSnowfall();
         if(houseWidgets!=null)houseWidgets.setActive(board==null||board.onHouse());
         if(board!=null){board.setActive(true);board.refresh();}
+        if(page.equals("settings")&&overlay==null&&remoteAccess!=RemoteControl.enabled(this)){View f=getCurrentFocus();int row=f!=null&&content.getTag() instanceof ArrayList?((ArrayList<?>)content.getTag()).indexOf(f):-1;showPage("settings",row<0);if(row>=0)controlsFocus(row);}
+        else if(page.equals("home"))syncRemoteBadge();
     }
     @Override protected void onPause() {
         super.onPause(); if(houseWidgets!=null)houseWidgets.setActive(false); if(board!=null)board.setActive(false); started = false; handler.removeCallbacks(clockTick); handler.removeCallbacks(daylightTick);
@@ -541,6 +544,7 @@ public final class MainActivity extends Activity {
         content.addView(hero,pos(864,88,48,home?(!layout.isEmpty()||scenesOnly?96:272):100));
         if(minimal)hero.setVisibility(View.GONE);
         heroKey=home?"@greeting":"";
+        remoteBadge=null;remoteBadgeUrl=null;if(home)syncRemoteBadge();
         if(home&&(housePage||scenesOnly)){
             HouseWidgets.Layout sceneLayout=housePage?HouseWidgets.Layout.MODEL:compact?HouseWidgets.Layout.SCENES_RIGHT:HouseWidgets.Layout.SCENES_LEFT;
             houseWidgets=new HouseWidgets(this,unit,sceneLayout,new HouseWidgets.Callbacks(){
@@ -1061,6 +1065,110 @@ public final class MainActivity extends Activity {
         });
     }
 
+    /* ---------- Phone remote ---------- */
+    private FrameLayout remoteBadge;private TextView remoteCaption;private View remoteDot;private String remoteBadgeUrl;private boolean remoteAccess;
+    /** Remote tells us phones connected or left, or the server started or stopped. */
+    private void remoteChanged(){
+        if(page.equals("home"))syncRemoteBadge();
+        // The arrows' row follows the connection as it starts, waits for the TV's prompt and runs.
+        if(page.equals("settings")&&keysOption instanceof FrameLayout&&keysOption.isAttachedToWindow()){
+            View d=((FrameLayout)keysOption).getChildAt(1);if(d instanceof TextView){String v=keysState();((TextView)d).setText(v+(v.isEmpty()?"›":"   ›"));}
+            if(keysOption.hasFocus())keysPreview();
+        }
+    }
+    private View keysOption;
+    private String keysState(){
+        Adb adb=Adb.get(this);
+        switch(adb.state()){
+            case READY:return "On";
+            case CONNECTING:return "Starting…";
+            case CONFIRM:return "Confirm on TV";
+            default:return adb.approved()?"Ready":"Set up";
+        }
+    }
+    private static boolean debugging(Context c){return Settings.Global.getInt(c.getContentResolver(),Settings.Global.ADB_ENABLED,0)==1;}
+    private void keysPreview(){
+        Adb adb=Adb.get(this);String body;
+        switch(adb.state()){
+            case READY:body="On. The phone's arrows, OK and two-finger scrolling press real keys and touches in every app.";break;
+            case CONFIRM:body="The TV is asking to allow debugging from Luma. Check Always allow, then choose Allow.";break;
+            case UNAVAILABLE:body="This TV doesn't accept debugging over its network. Turn on USB debugging (and Network debugging, where the TV has it) in Developer options.";break;
+            case DENIED:body="The TV didn't allow it. Select to ask again, then choose Allow.";break;
+            default:body=adb.approved()?"Set up. It starts by itself when a phone connects.":"Makes the phone's arrows and OK work in every app, YouTube included. Uses the TV's USB debugging; the TV asks once.";
+        }
+        preview(0,"Arrows and OK",body);
+    }
+    /** Starts Luma's debug connection; where USB debugging is off, says how to turn it on. */
+    private void allowKeys(){
+        if(debugging(this)){Adb.get(this).start();return;}
+        FrameLayout o=openOverlay(0xA6000000);
+        FrameLayout panel=new FrameLayout(this);panel.setBackground(shape(0xF51C1C1E,24));panel.setElevation(px(24));
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(460),px(288));lp.gravity=Gravity.CENTER;o.addView(panel,lp);
+        panel.addView(text("Turn on USB debugging",22,Color.WHITE,"sans-serif-medium"),pos(412,30,24,26));
+        TextView body=text("In Settings → Device Preferences → About, select Build seven times. Then in Device Preferences → Developer options, turn on USB debugging. Come back here and select Arrows and OK; the TV asks once whether to allow Luma.",14,0xC7FFFFFF,"sans-serif");
+        body.setSingleLine(false);body.setLineSpacing(px(5),1);panel.addView(body,pos(412,150,24,68));
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.HORIZONTAL);panel.addView(list,pos(412,42,24,224));
+        LinearLayout a=new LinearLayout(this),b=new LinearLayout(this);a.setOrientation(LinearLayout.VERTICAL);b.setOrientation(LinearLayout.VERTICAL);
+        list.addView(a,new LinearLayout.LayoutParams(px(250),-1));LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(px(150),-1);gap.leftMargin=px(12);list.addView(b,gap);
+        View go=menuRow(a,"Open Settings",false,()->{closeOverlay(false);try{startActivity(new Intent(Settings.ACTION_SETTINGS));}catch(RuntimeException ignored){}});((TextView)go).setGravity(Gravity.CENTER);
+        View later=menuRow(b,"Not now",false,()->closeOverlay(false));((TextView)later).setGravity(Gravity.CENTER);
+        root.post(go::requestFocus);
+    }
+    /** The code in Home's top-right corner, under the clock: a phone that scans it becomes a remote. */
+    private void syncRemoteBadge(){
+        Remote r=Remote.get(this);
+        String url=r.enabled()&&prefs.getBoolean(Remote.ON_HOME,true)?(Promo.on?Remote.PROMO_URL:r.url()):null;
+        if(url==null||!url.equals(remoteBadgeUrl)){
+            if(remoteBadge!=null){content.removeView(remoteBadge);remoteBadge=null;}
+            remoteBadgeUrl=url;if(url==null)return;
+            FrameLayout card=new FrameLayout(this){@Override public boolean hasOverlappingRendering(){return false;}};
+            GradientDrawable bg=shape(light?0x8CFFFFFF:0x1FFFFFFF,18);bg.setStroke(Math.max(1,px(.8f)),light?0x14000000:0x1FFFFFFF);card.setBackground(bg);
+            ImageView code=new ImageView(this);code.setImageBitmap(Remote.art(url,px(72)));card.addView(code,pos(72,72,8,8));
+            // The caption and, while a phone is connected, a green dot before it, centred together under the code.
+            LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER);
+            remoteDot=new View(this);remoteDot.setBackground(shape(0xFF30D158,3));LinearLayout.LayoutParams dot=new LinearLayout.LayoutParams(px(6),px(6));dot.rightMargin=px(5);line.addView(remoteDot,dot);
+            remoteCaption=text("Phone remote",10.5f,ink(0xD9),"sans-serif-medium");line.addView(remoteCaption,new LinearLayout.LayoutParams(-2,-2));
+            card.addView(line,pos(88,14,0,85));
+            content.addView(card,pos(88,106,824,74));remoteBadge=card;
+            if(motion()&&revealed){card.setAlpha(0);card.animate().alpha(1).setDuration(400).setInterpolator(ease).start();}
+        }
+        boolean connected=r.phones()>0;
+        remoteCaption.setText(connected?"Connected":"Phone remote");
+        remoteDot.setVisibility(connected?View.VISIBLE:View.GONE);
+    }
+    private void remotePreview(){
+        Remote r=Remote.get(this);String url=r.enabled()?(Promo.on?Remote.PROMO_URL:r.url()):null;
+        String body="Scan the code with your phone's camera: a touchpad, a keyboard, volume and your apps, in any app on the TV. Only on this Wi-Fi.";
+        if(url==null){preview(0,"Phone remote",r.enabled()?"Connect the TV to Wi-Fi to use your phone as a remote.":body);return;}
+        if(previewImage==null)return;
+        previewImage.setImageBitmap(Remote.poster(url,px(352),px(198)));previewImage.setAlpha(1f);
+        previewTitle.setText("Phone remote");previewBody.setText(body+"\n"+(Promo.on?Remote.PROMO_ADDRESS:r.address()));
+    }
+    /** Asks for the accessibility service that moves the pointer, and opens the TV's Accessibility settings. */
+    private void allowPointer(){
+        if(RemoteControl.enabled(this)){openAccessibility();return;}
+        FrameLayout o=openOverlay(0xA6000000);
+        FrameLayout panel=new FrameLayout(this);panel.setBackground(shape(0xF51C1C1E,24));panel.setElevation(px(24));
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(460),px(268));lp.gravity=Gravity.CENTER;o.addView(panel,lp);
+        panel.addView(text("Allow pointer and typing",22,Color.WHITE,"sans-serif-medium"),pos(412,30,24,26));
+        TextView body=text("Your phone's touchpad and keyboard need one permission. In Settings → Device Preferences → Accessibility, choose Luma Phone Remote and turn it on.\n\nVolume, playback and your apps work without it.",14,0xC7FFFFFF,"sans-serif");
+        body.setSingleLine(false);body.setLineSpacing(px(5),1);panel.addView(body,pos(412,130,24,68));
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.HORIZONTAL);panel.addView(list,pos(412,42,24,204));
+        LinearLayout a=new LinearLayout(this),b=new LinearLayout(this);a.setOrientation(LinearLayout.VERTICAL);b.setOrientation(LinearLayout.VERTICAL);
+        list.addView(a,new LinearLayout.LayoutParams(px(250),-1));LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(px(150),-1);gap.leftMargin=px(12);list.addView(b,gap);
+        View go=menuRow(a,"Open Settings",false,()->{closeOverlay(false);openAccessibility();});((TextView)go).setGravity(Gravity.CENTER);
+        View later=menuRow(b,"Not now",false,()->closeOverlay(false));((TextView)later).setGravity(Gravity.CENTER);
+        root.post(go::requestFocus);
+    }
+    /** The TV's Accessibility page, or its main Settings where it has no link of its own: on the Xiaomi stick the
+     *  action reaches only a stub ("no app can do this") and its TV link closes at once. The dialog names the path. */
+    private void openAccessibility(){
+        for(String action:new String[]{Settings.ACTION_ACCESSIBILITY_SETTINGS,Settings.ACTION_SETTINGS}){
+            Intent intent=new Intent(action);ResolveInfo r=getPackageManager().resolveActivity(intent,PackageManager.MATCH_DEFAULT_ONLY);
+            if(r==null||r.activityInfo==null||r.activityInfo.packageName.contains("frameworkpackagestubs"))continue;
+            try{startActivity(intent);return;}catch(RuntimeException ignored){}
+        }
+    }
     /* ---------- Settings ---------- */
     private ImageView previewImage;private TextView previewTitle,previewBody;
     private void preview(int thumb,String title,String body){
@@ -1139,6 +1247,23 @@ public final class MainActivity extends Activity {
         if(house)controls.add(option(list,"Scene apps",()->"Choose",null,this::sceneApps,()->preview(0,"Scene apps","Open an app after a scene — Movie can start Netflix as the lights go down.")));
         controls.add(option(list,"Home screen",()->lumaIsHome()?"Luma":"TV default",null,this::homeScreen,
             ()->preview(0,"Home screen",lumaIsHome()?"Luma opens when you press Home. Choose to return to your TV's own home screen.":"Your TV's own home screen opens when you press Home.")));
+        caption(list,"Phone remote",false);
+        int remoteRow=controls.size();remoteAccess=RemoteControl.enabled(this);boolean remoteRunning=RemoteControl.live!=null;
+        controls.add(option(list,"Phone remote",null,Remote.ON,()->{Remote.get(this).sync();showPage("settings",false);controlsFocus(remoteRow);if(Remote.get(this).enabled()&&!RemoteControl.enabled(this))root.post(this::allowPointer);},this::remotePreview));
+        if(Remote.get(this).enabled()){
+            controls.add(option(list,"Pointer and typing",()->remoteRunning?"On":remoteAccess?"Stopped":"Allow",null,this::allowPointer,
+                ()->preview(0,"Pointer and typing",remoteRunning?"On. Your phone moves a pointer, taps, scrolls and types in any app. To turn it off, choose Luma Phone Remote in Accessibility.":remoteAccess?"Allowed, but the TV isn't running it. Some TVs stop apps from starting in the background: allow Luma to auto-start in the TV's app or security settings, then turn Luma Phone Remote off and on in Accessibility.":"Lets your phone move a pointer, tap, scroll and type in any app. Allow Luma Phone Remote once in the TV's Accessibility settings.")));
+            if(Adb.useful()){
+                int keysRow=controls.size();
+                keysOption=option(list,"Arrows and OK",this::keysState,null,()->{allowKeys();controlsFocus(keysRow);},this::keysPreview);controls.add(keysOption);
+            }
+            controls.add(option(list,"Code on Home",null,Remote.ON_HOME,()->{},()->preview(0,"Code on Home","A small code in the corner of Home, for when the remote goes missing. Turn off to show it only here.")));
+            int forgetRow=controls.size();
+            controls.add(option(list,"New code",()->"",null,()->menu("Make a new code?",new String[]{"New code","Cancel"},-1,choice->{
+                    if(choice==0){Remote.get(this).forget();Toast.makeText(this,"Phones that scanned the old code are disconnected.",Toast.LENGTH_SHORT).show();}
+                    showPage("settings",false);controlsFocus(forgetRow);}),
+                ()->preview(0,"New code","Disconnects every phone that scanned the code. Scan the new one to connect again.")));
+        }
         caption(list,"System",false);
         controls.add(option(list,"Device settings",()->"",null,()->startActivity(new Intent(Settings.ACTION_SETTINGS)),()->preview(0,"Device settings","Network, picture, sound and accounts.")));
         controls.add(option(list,"Support the author",()->"",null,this::supportScreen,()->preview(0,"Support the author","Luma is free and has no ads. A tip in crypto helps it grow.")));
@@ -1384,7 +1509,7 @@ public final class MainActivity extends Activity {
             prefs.edit().putInt(HOME_LAYOUT,index).apply();showPage("settings",false);controlsFocus(settingsRow);
         });
     }
-    private boolean settingEnabled(String key){return key.equals("motion")?motion():prefs.getBoolean(key,!key.equals(CHRISTMAS_MODE));}
+    private boolean settingEnabled(String key){return key.equals("motion")?motion():prefs.getBoolean(key,!key.equals(CHRISTMAS_MODE)&&!key.equals(Remote.ON));}
     /** A settings row: either a value with a chevron, or a switch bound to a preference. */
     private View option(LinearLayout parent,String title,java.util.function.Supplier<String> value,String toggle,Runnable action,Runnable onFocus) {
         FrameLayout row=new FrameLayout(this);row.setFocusable(true);row.setFocusableInTouchMode(true);row.setSoundEffectsEnabled(false);
