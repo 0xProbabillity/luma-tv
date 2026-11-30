@@ -658,5 +658,13 @@
  "{0} crashes this week": {
   "one": "{0} κατάρρευση αυτή την εβδομάδα",
   "other": "{0} καταρρεύσεις αυτή την εβδομάδα"
- }
+ },
+ "Under the Milky Way@@video": "Κάτω από τον Γαλαξία",
+ "Calm Sea, 4K@@video": "Ήρεμη θάλασσα, 4K",
+ "First Light@@video": "Πρώτο φως",
+ "A night under the stars@@video": "Μια νύχτα κάτω από τα αστέρια",
+ "Waves at sunrise@@video": "Κύματα στην ανατολή",
+ "Dawn over the mountains@@video": "Αυγή πάνω από τα βουνά",
+ "Miami@@city": "Μαϊάμι",
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Γλώσσα της Luma: {0}. Γλώσσα της τηλεόρασης: {1}. Επιλέξτε «Όπως η τηλεόραση» για να ακολουθεί ξανά την τηλεόραση."
 }

@@ -641,5 +641,13 @@
  "Select the report below and copy it": "เลือกรายงานด้านล่างแล้วคัดลอก",
  "{0} crashes this week": {
   "other": "สัปดาห์นี้ขัดข้อง {0} ครั้ง"
- }
+ },
+ "Under the Milky Way@@video": "ใต้ทางช้างเผือก",
+ "Calm Sea, 4K@@video": "ทะเลสงบ 4K",
+ "First Light@@video": "แสงแรก",
+ "A night under the stars@@video": "ค่ำคืนใต้ดวงดาว",
+ "Waves at sunrise@@video": "คลื่นยามพระอาทิตย์ขึ้น",
+ "Dawn over the mountains@@video": "รุ่งอรุณเหนือขุนเขา",
+ "Miami@@city": "ไมอามี",
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "ภาษาของ Luma: {0} ภาษาของทีวี: {1} เลือก “ตามภาษาทีวี” เพื่อกลับไปใช้ภาษาของทีวี"
 }

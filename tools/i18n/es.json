@@ -658,5 +658,13 @@
  "{0} crashes this week": {
   "one": "{0} fallo esta semana",
   "other": "{0} fallos esta semana"
- }
+ },
+ "Under the Milky Way@@video": "Bajo la Vía Láctea",
+ "Calm Sea, 4K@@video": "Mar en calma, 4K",
+ "First Light@@video": "Primera luz",
+ "A night under the stars@@video": "Una noche bajo las estrellas",
+ "Waves at sunrise@@video": "Olas al amanecer",
+ "Dawn over the mountains@@video": "Amanecer sobre las montañas",
+ "Miami@@city": "Miami",
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Idioma de Luma: {0}. Idioma de la TV: {1}. Elige «Igual que la TV» para volver a seguir a la TV."
 }

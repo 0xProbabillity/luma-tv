@@ -641,5 +641,13 @@
  "Select the report below and copy it": "请选中下方的报告并复制",
  "{0} crashes this week": {
   "other": "本周崩溃 {0} 次"
- }
+ },
+ "Under the Milky Way@@video": "银河之下",
+ "Calm Sea, 4K@@video": "平静的海 4K",
+ "First Light@@video": "第一缕光",
+ "A night under the stars@@video": "星空下的一夜",
+ "Waves at sunrise@@video": "日出时的海浪",
+ "Dawn over the mountains@@video": "群山之上的黎明",
+ "Miami@@city": "迈阿密",
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma 的语言：{0}。电视的语言：{1}。选择“与电视相同”即可重新跟随电视。"
 }

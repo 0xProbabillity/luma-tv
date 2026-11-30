@@ -26,10 +26,10 @@ Fire TV|PS5|NintendoSwitch|HH:mm|EEEE, MMMM d|EEE|Miami|Under the Milky Way|Calm
 Luma remote|Luma remote writer|Luma remote https|Luma remote keys|Luma remote client|Luma scenery|Luma widgets|Luma pointer|Luma Claude key|HouseWidget
 Luma Remote|TV Remote|OK|HDMI|Ethernet|sk-ant-…|MKBHD|EEEEMMMMd|lastPoll|UTF-8|en fr es pt-BR pt-PT it de nl pl cs tr|Play the latest video from MKBHD|Search YouTube for cats|Open Netflix|Go home|Louder|Pause""".replace("\n", "|").split("|"))
 # Files whose strings are not interface text (protocols, demo films, device ids, tests).
-SKIP_FILES = {"Adb.java", "Tls.java", "Qr.java", "ShellInput.java", "HomeArtCache.java", "Promo.java", "L.java", "Lang.java", "Devices.java",
+SKIP_FILES = {"Adb.java", "Tls.java", "Qr.java", "ShellInput.java", "HomeArtCache.java", "L.java", "Lang.java", "Devices.java",
               "Claude.java", "Commands.java", "YouTube.java", "Installer.java", "Diag.java"}
 # Files with protocol text: only what goes through L or to the phone (notice) counts.
-EXPLICIT_ONLY = {"Remote.java", "RemoteControl.java", "Voice.java", "VoicePanel.java", "Updater.java", "Reports.java"}
+EXPLICIT_ONLY = {"Promo.java", "Remote.java", "RemoteControl.java", "Voice.java", "VoicePanel.java", "Updater.java", "Reports.java"}
 NOT_UI_CALL = re.compile(r'(Log\.[dewiv]|getString|putString|getBoolean|putBoolean|getInt|putInt|getLong|putLong|optString|optInt|optBoolean|optJSON|getJSON|\.put|\.has|\.equals|\.contains|\.startsWith|\.endsWith|getStringExtra|evaluateJavascript|setRequestProperty|getIdentifier|\.matches|\.split|\.replace\w*|new Thread|HandlerThread|getMethod|setComponent|ComponentName|Intent\(|\.indexOf|\.get|Exception|send|case)\s*\(?\s*$')
 
 def unescape(s):

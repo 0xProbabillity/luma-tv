@@ -997,6 +997,7 @@ public final class MainActivity extends Activity {
     private TextView menuRow(LinearLayout list,CharSequence label,boolean checked,Runnable action){
         final CharSequence shown=L.t((CharSequence)label);
         TextView row=text("",15,Color.WHITE,"sans-serif-medium");row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(px(18),0,px(18),0);
+        if(!L.rtl())row.setTextDirection(View.TEXT_DIRECTION_LTR);   // "العربية" in the language menu lines up with the other names
         row.setSingleLine(true);row.setEllipsize(android.text.TextUtils.TruncateAt.END);row.setFocusable(true);row.setFocusableInTouchMode(true);row.setSoundEffectsEnabled(false);
         if(checked)row.setCompoundDrawablePadding(px(8));
         Runnable paint=()->{boolean f=row.hasFocus();row.setBackground(f?shape(0xF7FFFFFF,12):null);row.setTextColor(f?0xFF111827:Color.WHITE);row.setText(checked?L.v("✓  "+shown):shown);};
@@ -1723,7 +1724,9 @@ public final class MainActivity extends Activity {
         caption(list,"System",false);
         uiLanguageRow=controls.size();
         controls.add(option(list,"Language",this::languageName,null,this::languageMenu,
-            ()->preview(0,"Language",L.f("Luma speaks the TV's language: {0}. Choose another one for Luma alone.",L.NAMES[Math.max(0,Arrays.asList(L.CODES).indexOf(Lang.system()))]))));
+            ()->{String tv=L.NAMES[Math.max(0,Arrays.asList(L.CODES).indexOf(Lang.system()))];
+                preview(0,"Language",Lang.chosen(this).isEmpty()?L.f("Luma speaks the TV's language: {0}. Choose another one for Luma alone.",tv)
+                    :L.f("Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.",L.NAMES[Arrays.asList(L.CODES).indexOf(L.code())],tv));}));
         controls.add(option(list,"Device settings",()->"",null,()->startActivity(new Intent(Settings.ACTION_SETTINGS)),()->preview(0,"Device settings","Network, picture, sound and accounts.")));
         controls.add(option(list,"Report a problem",()->{int n=Diag.recentCrashes();return n==0?"":L.p(n,"1 crash","{0} crashes");},null,this::reportScreen,
             ()->preview(0,"Report a problem","If something goes wrong, open Luma's report on your phone and send it to the developer. It holds no names, addresses or passwords.")));

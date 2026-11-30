@@ -658,5 +658,13 @@
  "{0} crashes this week": {
   "one": "इस हफ़्ते {0} क्रैश",
   "other": "इस हफ़्ते {0} क्रैश"
- }
+ },
+ "Under the Milky Way@@video": "आकाशगंगा के नीचे",
+ "Calm Sea, 4K@@video": "शांत समुद्र, 4K",
+ "First Light@@video": "पहली रोशनी",
+ "A night under the stars@@video": "तारों के नीचे एक रात",
+ "Waves at sunrise@@video": "सूर्योदय पर लहरें",
+ "Dawn over the mountains@@video": "पहाड़ों पर भोर",
+ "Miami@@city": "मियामी",
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma की भाषा: {0}। टीवी की भाषा: {1}। फिर से टीवी की भाषा पर लौटने के लिए “टीवी की भाषा” चुनें।"
 }

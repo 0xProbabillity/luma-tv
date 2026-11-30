@@ -16,14 +16,17 @@ final class Promo {
      *  out: on a real TV it would show the owner's own home. */
     static final String[] ORDER={"upnext","weather","inputs","music","control"};
     static final double[] MIAMI={25.77,-80.19};
-    static final String CITY="Miami";
-    /** {title, line, detail, wallpaper, progress} */
-    static final Object[][] BUILT_IN={
-        {"Under the Milky Way","18 min left · YouTube","A night under the stars · 18 min left in YouTube",R.drawable.wp_milkyway,.62f},
-        {"Calm Sea, 4K","Next episode · YouTube","Waves at sunrise · Next episode in YouTube",R.drawable.wp_sea,.0f},
-        {"First Light","6 min left · YouTube","Dawn over the mountains · 6 min left in YouTube",R.drawable.wp_dawn,.86f},
-    };
-    static Object[][] VIDEOS=BUILT_IN;
+    /** The built-in videos, in Luma's language like real Up Next rows: {title, about, minutes left (0: the next episode),
+     *  wallpaper, progress}. */
+    static Object[][] builtIn(){return new Object[][]{
+        {L.t("Under the Milky Way@@video"),L.t("A night under the stars@@video"),18,R.drawable.wp_milkyway,.62f},
+        {L.t("Calm Sea, 4K@@video"),L.t("Waves at sunrise@@video"),0,R.drawable.wp_sea,.0f},
+        {L.t("First Light@@video"),L.t("Dawn over the mountains@@video"),6,R.drawable.wp_dawn,.86f},
+    };}
+    /** promo.json's videos {title, line, detail, wallpaper, progress}; null: the built-in ones. */
+    static Object[][] VIDEOS=null;
+    static Object[][] videos(){return VIDEOS!=null?VIDEOS:builtIn();}
+    static String city(){return L.t("Miami@@city");}
     static final String SOURCE="YouTube Music";
     static String SONG="Golden Hour",ARTIST="Nova Lane",ART=null;
     /** The favourites on Home for a film ("apps" in promo.json), so the row is the same on any device; null keeps the owner's. */
@@ -37,7 +40,7 @@ final class Promo {
 
     /** promo.json in the external files dir, if there is one; otherwise the built-in content. */
     private static void restyle(Context context){
-        SONG="Golden Hour";ARTIST="Nova Lane";ART=null;SONG_LENGTH=412000;SONG_START=38000;VIDEOS=BUILT_IN;APPS=null;
+        SONG="Golden Hour";ARTIST="Nova Lane";ART=null;SONG_LENGTH=412000;SONG_START=38000;VIDEOS=null;APPS=null;
         java.io.File dir=context.getExternalFilesDir(null),f=dir==null?null:new java.io.File(dir,"promo.json");
         if(f==null||!f.isFile())return;
         try{
@@ -47,12 +50,12 @@ final class Promo {
             if(o.has("art"))ART=new java.io.File(dir,o.getString("art")).getPath();
             JSONArray apps=o.optJSONArray("apps");if(apps!=null){APPS=new String[apps.length()];for(int i=0;i<APPS.length;i++)APPS[i]=apps.optString(i);}
             JSONArray v=o.optJSONArray("videos");if(v==null)return;
-            Object[][] out=new Object[BUILT_IN.length][];
+            Object[][] base=builtIn(),out=new Object[base.length][];
             for(int i=0;i<out.length;i++){
-                Object[] b=BUILT_IN[i];JSONObject x=v.optJSONObject(i);
+                Object[] b=base[i];JSONObject x=v.optJSONObject(i);
                 if(x==null){out[i]=b;continue;}
                 Object art=x.has("art")?"file://"+new java.io.File(dir,x.getString("art")).getPath():b[3];
-                out[i]=new Object[]{x.optString("title",(String)b[0]),x.optString("line",(String)b[1]),x.optString("detail",(String)b[2]),art,(float)x.optDouble("progress",(Float)b[4])};
+                out[i]=new Object[]{x.optString("title",(String)b[0]),x.optString("line",""),x.optString("detail",""),art,(float)x.optDouble("progress",(Float)b[4])};
             }
             VIDEOS=out;
         }catch(Exception e){Diag.warn("Promo","promo.json",e);}

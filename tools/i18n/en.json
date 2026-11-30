@@ -483,7 +483,7 @@
   "where": [
    "MainActivity.java:65",
    "MainActivity.java:1705",
-   "MainActivity.java:1758",
+   "MainActivity.java:1760",
    "Updater.java:53",
    "remote.html (phone page)"
   ],
@@ -596,7 +596,7 @@
   "where": [
    "MainActivity.java:733",
    "MainActivity.java:1725",
-   "MainActivity.java:1726"
+   "MainActivity.java:1727"
   ],
   "code": "menu(\"Language\",items,Arrays.asList(L.CODES).indexOf(Lang.chosen(this))+1,choice->setLanguage(choice==0?\"\":L.CODES[choice-1]));",
   "note": "Settings row: the language of Luma's interface."
@@ -904,8 +904,8 @@
   "where": [
    "MainActivity.java:1119",
    "MainActivity.java:1125",
-   "MainActivity.java:1730",
-   "MainActivity.java:1730"
+   "MainActivity.java:1732",
+   "MainActivity.java:1732"
   ],
   "code": "menuRow(a,\"Support the author\",false,this::supportScreen);View done=menuRow(b,\"Done\",false,()->closeOverlay(false));((TextView)done).setGravity(Gravity.CENTER);"
  },
@@ -919,8 +919,8 @@
   "where": [
    "MainActivity.java:1144",
    "MainActivity.java:1147",
-   "MainActivity.java:1728",
-   "MainActivity.java:1729"
+   "MainActivity.java:1730",
+   "MainActivity.java:1731"
   ],
   "code": "if(url==null){notice(\"Report a problem\",\"Connect the TV to Wi-Fi or a network cable first: the report opens on a phone on the same network.\");return;}"
  },
@@ -946,7 +946,7 @@
   "where": [
    "MainActivity.java:1153"
   ],
-  "code": "if(crashes>0){TextView c=text(L.p(crashes,\"Luma crashed once this week.\",\"Luma crashed {0} times this week.\"),12.5f,0xFFF2A27E,\"sans-serif-medium\");o.addView(c,pos(500,22,48,292));}",
+  "code": "if(crashes>0){TextView c=text(L.p(crashes,\"Luma crashed once this week.\",\"Luma crashed {0} times this week.\"),12.5f,0xFFF2A27E,\"sans-serif-medium\");o.addView(c,pos(500,22,48,280));}",
   "one": "Luma crashed once this week."
  },
  "Home screen": {
@@ -1694,7 +1694,7 @@
   "where": [
    "MainActivity.java:1661",
    "MainActivity.java:1662",
-   "MainActivity.java:1970"
+   "MainActivity.java:1972"
   ],
   "code": "controls.add(option(list,\"Home layout\",()->homeLayouts()[homeLayout()],null,()->chooseHomeLayout(layoutRow),"
  },
@@ -1708,7 +1708,7 @@
   "where": [
    "MainActivity.java:1664",
    "MainActivity.java:1666",
-   "MainActivity.java:1869"
+   "MainActivity.java:1871"
   ],
   "code": "controls.add(option(list,\"Home widgets\",this::widgetSummary,null,this::widgetEditor,"
  },
@@ -1775,7 +1775,7 @@
   "where": [
    "MainActivity.java:1668",
    "MainActivity.java:1669",
-   "MainActivity.java:1784"
+   "MainActivity.java:1786"
   ],
   "code": "controls.add(option(list,\"Weather location\",()->{Places.Place p=Places.pinned(prefs);return p==null?\"Automatic\":p.name;},null,this::locationPicker,"
  },
@@ -1783,21 +1783,21 @@
   "where": [
    "MainActivity.java:1670",
    "MainActivity.java:1671",
-   "MainActivity.java:1761"
+   "MainActivity.java:1763"
   ],
   "code": "controls.add(option(list,\"Temperature\",()->new String[]{\"Automatic\",\"Celsius\",\"Fahrenheit\"}[unitIndex()],null,this::temperatureMenu,"
  },
  "Celsius": {
   "where": [
    "MainActivity.java:1670",
-   "MainActivity.java:1761"
+   "MainActivity.java:1763"
   ],
   "code": "controls.add(option(list,\"Temperature\",()->new String[]{\"Automatic\",\"Celsius\",\"Fahrenheit\"}[unitIndex()],null,this::temperatureMenu,"
  },
  "Fahrenheit": {
   "where": [
    "MainActivity.java:1670",
-   "MainActivity.java:1761"
+   "MainActivity.java:1763"
   ],
   "code": "controls.add(option(list,\"Temperature\",()->new String[]{\"Automatic\",\"Celsius\",\"Fahrenheit\"}[unitIndex()],null,this::temperatureMenu,"
  },
@@ -2062,60 +2062,66 @@
  },
  "Luma speaks the TV's language: {0}. Choose another one for Luma alone.": {
   "where": [
-   "MainActivity.java:1726"
+   "MainActivity.java:1727"
   ],
-  "code": "()->preview(0,\"Language\",L.f(\"Luma speaks the TV's language: {0}. Choose another one for Luma alone.\",L.NAMES[Math.max(0,Arrays.asList(L.CODES).indexOf(Lang.system()))]))));",
+  "code": "preview(0,\"Language\",Lang.chosen(this).isEmpty()?L.f(\"Luma speaks the TV's language: {0}. Choose another one for Luma alone.\",tv)",
   "note": "{0} is the name of a language in that language (e.g. 'Deutsch')."
+ },
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": {
+  "where": [
+   "MainActivity.java:1728"
+  ],
+  "code": ":L.f(\"Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.\",L.NAMES[Arrays.asList(L.CODES).indexOf(L.code())],tv));}));"
  },
  "Device settings": {
   "where": [
-   "MainActivity.java:1727",
-   "MainActivity.java:1727"
+   "MainActivity.java:1729",
+   "MainActivity.java:1729"
   ],
   "code": "controls.add(option(list,\"Device settings\",()->\"\",null,()->startActivity(new Intent(Settings.ACTION_SETTINGS)),()->preview(0,\"Device settings\",\"Network, picture, sound and accounts.\")));"
  },
  "Network, picture, sound and accounts.": {
   "where": [
-   "MainActivity.java:1727"
+   "MainActivity.java:1729"
   ],
   "code": "controls.add(option(list,\"Device settings\",()->\"\",null,()->startActivity(new Intent(Settings.ACTION_SETTINGS)),()->preview(0,\"Device settings\",\"Network, picture, sound and accounts.\")));"
  },
  "{0} crashes": {
   "where": [
-   "MainActivity.java:1728"
+   "MainActivity.java:1730"
   ],
   "code": "controls.add(option(list,\"Report a problem\",()->{int n=Diag.recentCrashes();return n==0?\"\":L.p(n,\"1 crash\",\"{0} crashes\");},null,this::reportScreen,",
   "one": "1 crash"
  },
  "If something goes wrong, open Luma's report on your phone and send it to the developer. It holds no names, addresses or passwords.": {
   "where": [
-   "MainActivity.java:1729"
+   "MainActivity.java:1731"
   ],
   "code": "()->preview(0,\"Report a problem\",\"If something goes wrong, open Luma's report on your phone and send it to the developer. It holds no names, addresses or passwords.\")));"
  },
  "Luma is free and has no ads. A tip in crypto helps it grow.": {
   "where": [
-   "MainActivity.java:1730"
+   "MainActivity.java:1732"
   ],
   "code": "controls.add(option(list,\"Support the author\",()->\"\",null,this::supportScreen,()->preview(0,\"Support the author\",\"Luma is free and has no ads. A tip in crypto helps it grow.\")));"
  },
  "About Luma": {
   "where": [
-   "MainActivity.java:1731",
-   "MainActivity.java:1731"
+   "MainActivity.java:1733",
+   "MainActivity.java:1733"
   ],
   "code": "controls.add(option(list,\"About Luma\",()->\"\",null,this::aboutScreen,()->preview(0,\"About Luma\",L.f(\"Version {0} · made by {1}\",version(),about(\"author\")))));"
  },
  "Version {0} · made by {1}": {
   "where": [
-   "MainActivity.java:1731"
+   "MainActivity.java:1733"
   ],
   "code": "controls.add(option(list,\"About Luma\",()->\"\",null,this::aboutScreen,()->preview(0,\"About Luma\",L.f(\"Version {0} · made by {1}\",version(),about(\"author\")))));",
   "note": "{1} is the author's nickname."
  },
  "{0} on": {
   "where": [
-   "MainActivity.java:1758"
+   "MainActivity.java:1760"
   ],
   "code": "private String widgetSummary(){boolean inputs=InputsWidget.available(this,prefs);int n=0;for(String id:WidgetBoard.IDS)if(WidgetBoard.on(prefs,id)&&(house||!id.equals(\"house\"))&&(inputs||!id.equals(\"inputs\")))n++;return ",
   "one": "1 on",
@@ -2123,325 +2129,325 @@
  },
  "The forecast is for {0}. Choose Automatic to follow the TV's internet connection.": {
   "where": [
-   "MainActivity.java:1766"
+   "MainActivity.java:1768"
   ],
   "code": "if(pinned!=null)return L.f(\"The forecast is for {0}. Choose Automatic to follow the TV's internet connection.\",pinned.full());"
  },
  "Automatic finds your city from the TV's internet connection, with no location permission. Or search for any city.": {
   "where": [
-   "MainActivity.java:1767"
+   "MainActivity.java:1769"
   ],
   "code": "return now==null?L.t(\"Automatic finds your city from the TV's internet connection, with no location permission. Or search for any city.\")"
  },
  "Automatic finds your city from the TV's internet connection, with no location permission: now {0}. Or search for any city.": {
   "where": [
-   "MainActivity.java:1768"
+   "MainActivity.java:1770"
   ],
   "code": ":L.f(\"Automatic finds your city from the TV's internet connection, with no location permission: now {0}. Or search for any city.\",now.full());"
  },
  "Type a city to search, or let Luma find it from the TV's connection.": {
   "where": [
-   "MainActivity.java:1785"
+   "MainActivity.java:1787"
   ],
   "code": "panel.addView(text(\"Type a city to search, or let Luma find it from the TV's connection.\",13,0xB3FFFFFF,\"sans-serif\"),pos(472,20,24,60));"
  },
  "Search for a city": {
   "where": [
-   "MainActivity.java:1786"
+   "MainActivity.java:1788"
   ],
   "code": "field.setSingleLine(true);field.setHint(L.t(\"Search for a city\"));field.setHintTextColor(0x66FFFFFF);field.setTextColor(Color.WHITE);field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,px(17));"
  },
  "Searching…": {
   "where": [
-   "MainActivity.java:1798"
+   "MainActivity.java:1800"
   ],
   "code": "if(query().length()<2){found=null;status=null;rows();}else{status=\"Searching…\";if(found==null)rows();root.postDelayed(search,350);}"
  },
  "Can't search right now. Check the connection.": {
   "where": [
-   "MainActivity.java:1826"
+   "MainActivity.java:1828"
   ],
   "code": "status=done==null?\"Can't search right now. Check the connection.\":done.isEmpty()?L.f(\"No cities called “{0}”\",q):null;"
  },
  "No cities called “{0}”": {
   "where": [
-   "MainActivity.java:1826"
+   "MainActivity.java:1828"
   ],
   "code": "status=done==null?\"Can't search right now. Check the connection.\":done.isEmpty()?L.f(\"No cities called “{0}”\",q):null;"
  },
  "Up and Down move it. OK puts it down.": {
   "where": [
-   "MainActivity.java:1882"
+   "MainActivity.java:1884"
   ],
   "code": "void setHint(){hint.setText(moving!=null?\"Up and Down move it. OK puts it down.\":\"OK turns a widget on or off. Hold OK to move it.\");}"
  },
  "OK turns a widget on or off. Hold OK to move it.": {
   "where": [
-   "MainActivity.java:1882"
+   "MainActivity.java:1884"
   ],
   "code": "void setHint(){hint.setText(moving!=null?\"Up and Down move it. OK puts it down.\":\"OK turns a widget on or off. Hold OK to move it.\");}"
  },
  "Only on TVs: a TV stick has no HDMI inputs.": {
   "where": [
-   "MainActivity.java:1890"
+   "MainActivity.java:1892"
   ],
   "code": "TextView about=text(available(id)?WidgetBoard.about(id):id.equals(\"inputs\")?\"Only on TVs: a TV stick has no HDMI inputs.\":\"Install House Control TV to add your home.\",11.5f,0x99FFFFFF,\"sans-serif\");"
  },
  "Install House Control TV to add your home.": {
   "where": [
-   "MainActivity.java:1890"
+   "MainActivity.java:1892"
   ],
   "code": "TextView about=text(available(id)?WidgetBoard.about(id):id.equals(\"inputs\")?\"Only on TVs: a TV stick has no HDMI inputs.\":\"Install House Control TV to add your home.\",11.5f,0x99FFFFFF,\"sans-serif\");"
  },
  "Your Home": {
   "where": [
-   "MainActivity.java:1942"
+   "MainActivity.java:1944"
   ],
   "code": "pages.addView(text(\"Your Home\",13,0x99FFFFFF,\"sans-serif-medium\"),pos(240,16,2,0));",
   "note": "Heading over miniature previews of the Home screen pages."
  },
  "Only the greeting and your apps.": {
   "where": [
-   "MainActivity.java:1944"
+   "MainActivity.java:1946"
   ],
   "code": "if(layout.isEmpty()){TextView t=text(\"Only the greeting and your apps.\",12.5f,0x80FFFFFF,\"sans-serif\");pages.addView(t,pos(250,18,2,30));return;}"
  },
  "{0}. OK: open. Hold OK: organize app.": {
   "where": [
-   "MainActivity.java:2018"
+   "MainActivity.java:2020"
   ],
   "code": "setContentDescription(L.f(\"{0}. OK: open. Hold OK: organize app.\",app.label));",
   "note": "Spoken by the screen reader for an app tile; {0} is the app name. OK = the remote's OK button."
  },
  "Choose a background for Home. Rose Gold and Silver are light by day and turn darker after sunset.": {
   "where": [
-   "MainActivity.java:2448"
+   "MainActivity.java:2450"
   ],
   "code": "private static final String WALLPAPER_DESCRIPTION=\"Choose a background for Home. Rose Gold and Silver are light by day and turn darker after sunset.\";",
   "note": "Rose Gold and Silver are wallpaper names: use the same translations as for those names."
  },
  "Fjord": {
   "where": [
-   "MainActivity.java:2449"
+   "MainActivity.java:2451"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Dusk": {
   "where": [
-   "MainActivity.java:2449"
+   "MainActivity.java:2451"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Graphite": {
   "where": [
-   "MainActivity.java:2449"
+   "MainActivity.java:2451"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Milky Way": {
   "where": [
-   "MainActivity.java:2449"
+   "MainActivity.java:2451"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name (photo of the Milky Way)."
  },
  "Calm Sea": {
   "where": [
-   "MainActivity.java:2449"
+   "MainActivity.java:2451"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Dawn": {
   "where": [
-   "MainActivity.java:2449"
+   "MainActivity.java:2451"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Silk": {
   "where": [
-   "MainActivity.java:2449"
+   "MainActivity.java:2451"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Silver": {
   "where": [
-   "MainActivity.java:2449"
+   "MainActivity.java:2451"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name (light grey by day, dark at night)."
  },
  "Rose Gold": {
   "where": [
-   "MainActivity.java:2449"
+   "MainActivity.java:2451"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Name of a wallpaper (like Silver, Silk): warm pale pink silk by day, plum and sunset colours at night. Translate as the colour name used for rose-gold phones and jewellery. Keep it short."
  },
  "Christmas Chalet": {
   "where": [
-   "MainActivity.java:2480"
+   "MainActivity.java:2482"
   ],
   "code": "new HolidayArt(\"Christmas Chalet\",R.drawable.wp_christmas_chalet,R.drawable.thumb_christmas_chalet,SNOW_SKY,null,FITS_SIX|FITS_OPEN),"
  },
  "Northern Lights": {
   "where": [
-   "MainActivity.java:2481"
+   "MainActivity.java:2483"
   ],
   "code": "new HolidayArt(\"Northern Lights\",R.drawable.wp_aurora_cabin,R.drawable.thumb_aurora_cabin,SNOW_SKY,null,FITS_SIX|FITS_THREE|FITS_OPEN),"
  },
  "Christmas Market": {
   "where": [
-   "MainActivity.java:2482"
+   "MainActivity.java:2484"
   ],
   "code": "new HolidayArt(\"Christmas Market\",R.drawable.wp_christmas_market,R.drawable.thumb_christmas_market,SNOW_SKY,null,FITS_SIX|FITS_OPEN),"
  },
  "Christmas City Lights": {
   "where": [
-   "MainActivity.java:2483"
+   "MainActivity.java:2485"
   ],
   "code": "new HolidayArt(\"Christmas City Lights\",R.drawable.wp_city_lights,R.drawable.thumb_city_lights,SNOW_GLASS,new RectF(.647f,.17f,.99f,.615f),FITS_THREE|FITS_OPEN),"
  },
  "Alpine Fireside": {
   "where": [
-   "MainActivity.java:2484"
+   "MainActivity.java:2486"
   ],
   "code": "new HolidayArt(\"Alpine Fireside\",R.drawable.wp_alpine_fireside,R.drawable.thumb_alpine_fireside,SNOW_GLASS,new RectF(.822f,.20f,.981f,.645f),FITS_SIX),"
  },
  "Christmas by the Window": {
   "where": [
-   "MainActivity.java:2485"
+   "MainActivity.java:2487"
   ],
   "code": "new HolidayArt(\"Christmas by the Window\",R.drawable.wp_christmas_window,R.drawable.thumb_christmas_window,SNOW_NONE,null,FITS_SIX|FITS_OPEN),"
  },
  "Christmas in Paris": {
   "where": [
-   "MainActivity.java:2486"
+   "MainActivity.java:2488"
   ],
   "code": "new HolidayArt(\"Christmas in Paris\",R.drawable.wp_eiffel_christmas,R.drawable.thumb_eiffel_christmas,SNOW_SKY,null,FITS_THREE|FITS_OPEN),"
  },
  "Christmas in New York": {
   "where": [
-   "MainActivity.java:2487"
+   "MainActivity.java:2489"
   ],
   "code": "new HolidayArt(\"Christmas in New York\",R.drawable.wp_liberty_christmas,R.drawable.thumb_liberty_christmas,SNOW_SKY,null,FITS_SIX|FITS_THREE|FITS_OPEN),"
  },
  "New Year by the River": {
   "where": [
-   "MainActivity.java:2488"
+   "MainActivity.java:2490"
   ],
   "code": "new HolidayArt(\"New Year by the River\",R.drawable.wp_new_year_river,R.drawable.thumb_new_year_river,SNOW_SKY,null,FITS_FULL),"
  },
  "Frosted Pines": {
   "where": [
-   "MainActivity.java:2489"
+   "MainActivity.java:2491"
   ],
   "code": "new HolidayArt(\"Frosted Pines\",R.drawable.wp_frosted_pines,R.drawable.thumb_frosted_pines,SNOW_SKY,null,FITS_FULL|FITS_THREE),"
  },
  "WATCH YOUR WAY": {
   "where": [
-   "MainActivity.java:2510"
+   "MainActivity.java:2512"
   ],
   "code": "if(pkg.contains(\"youtube.tv\"))return \"WATCH YOUR WAY\";",
   "note": "App tagline in capitals (marketing tone). Keep upper case where the script has case."
  },
  "TIME FOR A GREAT STORY": {
   "where": [
-   "MainActivity.java:2511"
+   "MainActivity.java:2513"
   ],
   "code": "if(pkg.contains(\"netflix\"))return \"TIME FOR A GREAT STORY\";",
   "note": "App tagline in capitals."
  },
  "THE SOUND OF YOUR EVENING": {
   "where": [
-   "MainActivity.java:2512"
+   "MainActivity.java:2514"
   ],
   "code": "if(pkg.contains(\"soundcloud\")||pkg.contains(\"tvmusic\"))return \"THE SOUND OF YOUR EVENING\";",
   "note": "App tagline in capitals."
  },
  "IDEAS WORTH EXPLORING": {
   "where": [
-   "MainActivity.java:2513"
+   "MainActivity.java:2515"
   ],
   "code": "if(pkg.contains(\"ted.android\"))return \"IDEAS WORTH EXPLORING\";",
   "note": "App tagline in capitals."
  },
  "A WINDOW TO YOUR WORLD": {
   "where": [
-   "MainActivity.java:2514"
+   "MainActivity.java:2516"
   ],
   "code": "if(pkg.contains(\"phlox\"))return \"A WINDOW TO YOUR WORLD\";",
   "note": "App tagline in capitals."
  },
  "YOUR SPACE": {
   "where": [
-   "MainActivity.java:2515"
+   "MainActivity.java:2517"
   ],
   "code": "return \"YOUR SPACE\";",
   "note": "App tagline in capitals."
  },
  "Favorite creators. New discoveries. A bigger screen.": {
   "where": [
-   "MainActivity.java:2518"
+   "MainActivity.java:2520"
   ],
   "code": "if(pkg.contains(\"youtube.tv\"))return \"Favorite creators. New discoveries. A bigger screen.\";"
  },
  "Great stories. Even better evenings.": {
   "where": [
-   "MainActivity.java:2519"
+   "MainActivity.java:2521"
   ],
   "code": "if(pkg.contains(\"netflix\"))return \"Great stories. Even better evenings.\";"
  },
  "Find your sound. Set the mood.": {
   "where": [
-   "MainActivity.java:2520"
+   "MainActivity.java:2522"
   ],
   "code": "if(pkg.contains(\"soundcloud\"))return \"Find your sound. Set the mood.\";"
  },
  "The artists you love. The mood you are in.": {
   "where": [
-   "MainActivity.java:2521"
+   "MainActivity.java:2523"
   ],
   "code": "if(pkg.contains(\"tvmusic\"))return \"The artists you love. The mood you are in.\";"
  },
  "A new perspective can change everything.": {
   "where": [
-   "MainActivity.java:2522"
+   "MainActivity.java:2524"
   ],
   "code": "if(pkg.contains(\"ted.android\"))return \"A new perspective can change everything.\";"
  },
  "The web, from the comfort of your sofa.": {
   "where": [
-   "MainActivity.java:2523"
+   "MainActivity.java:2525"
   ],
   "code": "if(pkg.contains(\"phlox\"))return \"The web, from the comfort of your sofa.\";"
  },
  "Stories for every age, all in one place.": {
   "where": [
-   "MainActivity.java:2524"
+   "MainActivity.java:2526"
   ],
   "code": "if(pkg.contains(\"disney\"))return \"Stories for every age, all in one place.\";"
  },
  "Your music and podcasts, on the big speakers.": {
   "where": [
-   "MainActivity.java:2525"
+   "MainActivity.java:2527"
   ],
   "code": "if(pkg.contains(\"spotify\"))return \"Your music and podcasts, on the big speakers.\";"
  },
  "Movies and series for your next great evening.": {
   "where": [
-   "MainActivity.java:2526"
+   "MainActivity.java:2528"
   ],
   "code": "if(pkg.contains(\"amazon\"))return \"Movies and series for your next great evening.\";"
  },
  "Your apps. Always within reach.": {
   "where": [
-   "MainActivity.java:2527"
+   "MainActivity.java:2529"
   ],
   "code": "return \"Your apps. Always within reach.\";"
  },
@@ -2492,8 +2498,8 @@
  "Allow access": {
   "where": [
    "NowPlayingWidget.java:168",
-   "UpNextWidget.java:71",
-   "UpNextWidget.java:162"
+   "UpNextWidget.java:73",
+   "UpNextWidget.java:164"
   ],
   "code": "TextView p=pill(pkg.equals(\"@allow\")?\"Allow access\":appName(pkg),i,hero,()->{"
  },
@@ -2508,6 +2514,48 @@
    "NowPlayingWidget.java:205"
   ],
   "code": "return access?new String[]{\"music:none\",\"Now Playing\",\"Start music in an app and control it from Home.\"}:new String[]{\"music:allow\",\"Now Playing\",\"Allow notification access so Luma can show and control the music playing "
+ },
+ "Under the Milky Way@@video": {
+  "where": [
+   "Promo.java:22"
+  ],
+  "code": "{L.t(\"Under the Milky Way@@video\"),L.t(\"A night under the stars@@video\"),18,R.drawable.wp_milkyway,.62f},"
+ },
+ "A night under the stars@@video": {
+  "where": [
+   "Promo.java:22"
+  ],
+  "code": "{L.t(\"Under the Milky Way@@video\"),L.t(\"A night under the stars@@video\"),18,R.drawable.wp_milkyway,.62f},"
+ },
+ "Calm Sea, 4K@@video": {
+  "where": [
+   "Promo.java:23"
+  ],
+  "code": "{L.t(\"Calm Sea, 4K@@video\"),L.t(\"Waves at sunrise@@video\"),0,R.drawable.wp_sea,.0f},"
+ },
+ "Waves at sunrise@@video": {
+  "where": [
+   "Promo.java:23"
+  ],
+  "code": "{L.t(\"Calm Sea, 4K@@video\"),L.t(\"Waves at sunrise@@video\"),0,R.drawable.wp_sea,.0f},"
+ },
+ "First Light@@video": {
+  "where": [
+   "Promo.java:24"
+  ],
+  "code": "{L.t(\"First Light@@video\"),L.t(\"Dawn over the mountains@@video\"),6,R.drawable.wp_dawn,.86f},"
+ },
+ "Dawn over the mountains@@video": {
+  "where": [
+   "Promo.java:24"
+  ],
+  "code": "{L.t(\"First Light@@video\"),L.t(\"Dawn over the mountains@@video\"),6,R.drawable.wp_dawn,.86f},"
+ },
+ "Miami@@city": {
+  "where": [
+   "Promo.java:29"
+  ],
+  "code": "static String city(){return L.t(\"Miami@@city\");}"
  },
  "Scan the code on the TV again.": {
   "where": [
@@ -2623,7 +2671,7 @@
   "where": [
    "Reports.java:129"
   ],
-  "code": "+ \"<textarea id=\\\"note\\\" placeholder=\\\"\" + esc(L.t(\"What you did, what you expected and what went wrong. Optional.\")) + \"\\\"></textarea>\""
+  "code": "+ \"<textarea id=\\\"note\\\" dir=\\\"auto\\\" placeholder=\\\"\" + esc(L.t(\"What you did, what you expected and what went wrong. Optional.\")) + \"\\\"></textarea>\""
  },
  "Download the report": {
   "where": [
@@ -2659,7 +2707,7 @@
   "where": [
    "Reports.java:136"
   ],
-  "code": "+ \"<details><summary>\" + esc(L.t(\"Show the report\")) + \"</summary><pre id=\\\"report\\\">\" + esc(report) + \"</pre></details>\""
+  "code": "+ \"<details><summary>\" + esc(L.t(\"Show the report\")) + \"</summary><pre id=\\\"report\\\" dir=\\\"ltr\\\">\" + esc(report) + \"</pre></details>\""
  },
  "This page comes from your TV. The report has no names, addresses or passwords, and goes nowhere until you send it.": {
   "where": [
@@ -2792,144 +2840,146 @@
   ],
   "code": "empty=text(\"Shows and videos you start will appear here.\",13,ink(0x99),\"sans-serif\");empty.setGravity(Gravity.CENTER);empty.setVisibility(GONE);addView(empty,pos(w-PAD*2,20,PAD,88));"
  },
+ "Next episode": {
+  "where": [
+   "UpNextWidget.java:58",
+   "UpNextWidget.java:94"
+  ],
+  "code": "if(v[2] instanceof Integer){int m=(Integer)v[2];String state=m>0?left(m*60000L):L.t(\"Next episode\");i.line=join(state,\"YouTube\");i.detail=join((String)v[1],join(state,L.f(\"in {0}\",\"YouTube\")));}"
+ },
+ "in {0}": {
+  "where": [
+   "UpNextWidget.java:58",
+   "UpNextWidget.java:97"
+  ],
+  "code": "if(v[2] instanceof Integer){int m=(Integer)v[2];String state=m>0?left(m*60000L):L.t(\"Next episode\");i.line=join(state,\"YouTube\");i.detail=join((String)v[1],join(state,L.f(\"in {0}\",\"YouTube\")));}",
+  "note": "After a time left, before an app name: '18 min left · in YouTube'."
+ },
  "Recently used": {
   "where": [
-   "UpNextWidget.java:68",
-   "UpNextWidget.java:68"
+   "UpNextWidget.java:70",
+   "UpNextWidget.java:70"
   ],
   "code": "long at=lastUsed.containsKey(pkg)?lastUsed.get(pkg):0;i.line=at>0?ago(at):\"Recently used\";i.detail=at>0?opened(at):\"Recently used\";"
  },
  "Continue watching": {
   "where": [
-   "UpNextWidget.java:71"
+   "UpNextWidget.java:73"
   ],
   "code": "if(!listings&&exists){Item i=new Item();i.allow=true;i.key=\"allow\";i.title=\"Continue watching\";i.line=\"Allow access\";i.detail=\"Allow Luma to read the Continue watching list that your apps share with Android TV.\";items.ad"
  },
  "Allow Luma to read the Continue watching list that your apps share with Android TV.": {
   "where": [
-   "UpNextWidget.java:71"
+   "UpNextWidget.java:73"
   ],
   "code": "if(!listings&&exists){Item i=new Item();i.allow=true;i.key=\"allow\";i.title=\"Continue watching\";i.line=\"Allow access\";i.detail=\"Allow Luma to read the Continue watching list that your apps share with Android TV.\";items.ad"
  },
  "S{0} E{1}": {
   "where": [
-   "UpNextWidget.java:91"
+   "UpNextWidget.java:93"
   ],
   "code": "String episode=r[5]!=null&&r[6]!=null?L.f(\"S{0} E{1}\",r[5],r[6]):r[6]!=null?L.f(\"Episode {0}\",r[6]):\"\";"
  },
  "Episode {0}": {
   "where": [
-   "UpNextWidget.java:91"
+   "UpNextWidget.java:93"
   ],
   "code": "String episode=r[5]!=null&&r[6]!=null?L.f(\"S{0} E{1}\",r[5],r[6]):r[6]!=null?L.f(\"Episode {0}\",r[6]):\"\";"
  },
- "Next episode": {
-  "where": [
-   "UpNextWidget.java:92"
-  ],
-  "code": "String state=dur>0&&pos>0?left(dur-pos):L.t((Integer)r[11]==1?\"Next episode\":(Integer)r[11]==2?\"New\":(Integer)r[11]==3?\"Watchlist\":\"\");"
- },
  "New": {
   "where": [
-   "UpNextWidget.java:92"
+   "UpNextWidget.java:94"
   ],
   "code": "String state=dur>0&&pos>0?left(dur-pos):L.t((Integer)r[11]==1?\"Next episode\":(Integer)r[11]==2?\"New\":(Integer)r[11]==3?\"Watchlist\":\"\");"
  },
  "Watchlist": {
   "where": [
-   "UpNextWidget.java:92"
+   "UpNextWidget.java:94"
   ],
   "code": "String state=dur>0&&pos>0?left(dur-pos):L.t((Integer)r[11]==1?\"Next episode\":(Integer)r[11]==2?\"New\":(Integer)r[11]==3?\"Watchlist\":\"\");"
  },
- "in {0}": {
-  "where": [
-   "UpNextWidget.java:95"
-  ],
-  "code": "i.detail=join(join(episode,r[4]==null?\"\":(String)r[4]),join(state,L.f(\"in {0}\",app)));",
-  "note": "After a time left, before an app name: '18 min left · in YouTube'."
- },
  "{0} min left": {
   "where": [
-   "UpNextWidget.java:132"
+   "UpNextWidget.java:134"
   ],
   "code": "static String left(long ms){long m=Math.max(1,ms/60000);return m<60?L.p(m,\"1 min left\",\"{0} min left\"):m%60>0?L.f(\"{0} h {1} min left\",m/60,m%60):L.p(m/60,\"1 h left\",\"{0} h left\");}",
   "one": "1 min left"
  },
  "{0} h {1} min left": {
   "where": [
-   "UpNextWidget.java:132"
+   "UpNextWidget.java:134"
   ],
   "code": "static String left(long ms){long m=Math.max(1,ms/60000);return m<60?L.p(m,\"1 min left\",\"{0} min left\"):m%60>0?L.f(\"{0} h {1} min left\",m/60,m%60):L.p(m/60,\"1 h left\",\"{0} h left\");}"
  },
  "{0} h left": {
   "where": [
-   "UpNextWidget.java:132"
+   "UpNextWidget.java:134"
   ],
   "code": "static String left(long ms){long m=Math.max(1,ms/60000);return m<60?L.p(m,\"1 min left\",\"{0} min left\"):m%60>0?L.f(\"{0} h {1} min left\",m/60,m%60):L.p(m/60,\"1 h left\",\"{0} h left\");}",
   "one": "1 h left"
  },
  "Just now": {
   "where": [
-   "UpNextWidget.java:133"
+   "UpNextWidget.java:135"
   ],
   "code": "static String ago(long at){long m=Math.max(0,(System.currentTimeMillis()-at)/60000);if(m<2)return L.t(\"Just now\");if(m<60)return L.p(m,\"1 min ago\",\"{0} min ago\");if(m<1440)return L.p(m/60,\"1 h ago\",\"{0} h ago\");long d=m/"
  },
  "{0} min ago": {
   "where": [
-   "UpNextWidget.java:133"
+   "UpNextWidget.java:135"
   ],
   "code": "static String ago(long at){long m=Math.max(0,(System.currentTimeMillis()-at)/60000);if(m<2)return L.t(\"Just now\");if(m<60)return L.p(m,\"1 min ago\",\"{0} min ago\");if(m<1440)return L.p(m/60,\"1 h ago\",\"{0} h ago\");long d=m/",
   "one": "1 min ago"
  },
  "{0} h ago": {
   "where": [
-   "UpNextWidget.java:133"
+   "UpNextWidget.java:135"
   ],
   "code": "static String ago(long at){long m=Math.max(0,(System.currentTimeMillis()-at)/60000);if(m<2)return L.t(\"Just now\");if(m<60)return L.p(m,\"1 min ago\",\"{0} min ago\");if(m<1440)return L.p(m/60,\"1 h ago\",\"{0} h ago\");long d=m/",
   "one": "1 h ago"
  },
  "Yesterday": {
   "where": [
-   "UpNextWidget.java:133"
+   "UpNextWidget.java:135"
   ],
   "code": "static String ago(long at){long m=Math.max(0,(System.currentTimeMillis()-at)/60000);if(m<2)return L.t(\"Just now\");if(m<60)return L.p(m,\"1 min ago\",\"{0} min ago\");if(m<1440)return L.p(m/60,\"1 h ago\",\"{0} h ago\");long d=m/"
  },
  "{0} days ago": {
   "where": [
-   "UpNextWidget.java:133"
+   "UpNextWidget.java:135"
   ],
   "code": "static String ago(long at){long m=Math.max(0,(System.currentTimeMillis()-at)/60000);if(m<2)return L.t(\"Just now\");if(m<60)return L.p(m,\"1 min ago\",\"{0} min ago\");if(m<1440)return L.p(m/60,\"1 h ago\",\"{0} h ago\");long d=m/",
   "one": "1 day ago"
  },
  "Opened just now": {
   "where": [
-   "UpNextWidget.java:135"
+   "UpNextWidget.java:137"
   ],
   "code": "static String opened(long at){long m=Math.max(0,(System.currentTimeMillis()-at)/60000);if(m<2)return L.t(\"Opened just now\");if(m<60)return L.p(m,\"Opened 1 min ago\",\"Opened {0} min ago\");if(m<1440)return L.p(m/60,\"Opened "
  },
  "Opened {0} min ago": {
   "where": [
-   "UpNextWidget.java:135"
+   "UpNextWidget.java:137"
   ],
   "code": "static String opened(long at){long m=Math.max(0,(System.currentTimeMillis()-at)/60000);if(m<2)return L.t(\"Opened just now\");if(m<60)return L.p(m,\"Opened 1 min ago\",\"Opened {0} min ago\");if(m<1440)return L.p(m/60,\"Opened ",
   "one": "Opened 1 min ago"
  },
  "Opened {0} h ago": {
   "where": [
-   "UpNextWidget.java:135"
+   "UpNextWidget.java:137"
   ],
   "code": "static String opened(long at){long m=Math.max(0,(System.currentTimeMillis()-at)/60000);if(m<2)return L.t(\"Opened just now\");if(m<60)return L.p(m,\"Opened 1 min ago\",\"Opened {0} min ago\");if(m<1440)return L.p(m/60,\"Opened ",
   "one": "Opened 1 h ago"
  },
  "Opened yesterday": {
   "where": [
-   "UpNextWidget.java:135"
+   "UpNextWidget.java:137"
   ],
   "code": "static String opened(long at){long m=Math.max(0,(System.currentTimeMillis()-at)/60000);if(m<2)return L.t(\"Opened just now\");if(m<60)return L.p(m,\"Opened 1 min ago\",\"Opened {0} min ago\");if(m<1440)return L.p(m/60,\"Opened "
  },
  "Opened {0} days ago": {
   "where": [
-   "UpNextWidget.java:135"
+   "UpNextWidget.java:137"
   ],
   "code": "static String opened(long at){long m=Math.max(0,(System.currentTimeMillis()-at)/60000);if(m<2)return L.t(\"Opened just now\");if(m<60)return L.p(m,\"Opened 1 min ago\",\"Opened {0} min ago\");if(m<1440)return L.p(m/60,\"Opened ",
   "one": "Opened 1 day ago"

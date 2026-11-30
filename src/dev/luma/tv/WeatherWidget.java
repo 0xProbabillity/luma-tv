@@ -57,7 +57,7 @@ final class WeatherWidget extends Widget {
         setElevation(px(focused?10:0));
     }
     /** Where the forecast is for (Places), or Miami in the promo demo (Promo). */
-    Places.Place place(){return Promo.on?new Places.Place(Promo.CITY,"","US",Promo.MIAMI[0],Promo.MIAMI[1]):Places.current(getContext(),host.prefs());}
+    Places.Place place(){return Promo.on?new Places.Place(Promo.city(),"","US",Promo.MIAMI[0],Promo.MIAMI[1]):Places.current(getContext(),host.prefs());}
     String city(){Places.Place p=place();return p==null?Daylight.city():p.name;}
     static boolean fahrenheit(android.content.SharedPreferences prefs,Places.Place place){
         String unit=prefs.getString("temp_unit","auto");if(!unit.equals("auto"))return unit.equals("f");

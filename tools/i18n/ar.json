@@ -726,5 +726,13 @@
   "few": "{0} أعطال هذا الأسبوع",
   "many": "{0} عطلًا هذا الأسبوع",
   "other": "{0} عطل هذا الأسبوع"
- }
+ },
+ "Under the Milky Way@@video": "تحت درب التبانة",
+ "Calm Sea, 4K@@video": "بحر هادئ، 4K",
+ "First Light@@video": "أول ضوء",
+ "A night under the stars@@video": "ليلة تحت النجوم",
+ "Waves at sunrise@@video": "أمواج عند الشروق",
+ "Dawn over the mountains@@video": "الفجر فوق الجبال",
+ "Miami@@city": "ميامي",
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "لغة Luma: {0}. لغة التلفزيون: {1}. اختر «مثل التلفزيون» للعودة إلى لغة التلفزيون."
 }

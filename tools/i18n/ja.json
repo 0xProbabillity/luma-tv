@@ -641,5 +641,13 @@
  "Select the report below and copy it": "下のレポートを選択してコピーしてください",
  "{0} crashes this week": {
   "other": "今週のクラッシュ{0}回"
- }
+ },
+ "Under the Milky Way@@video": "天の川の下で",
+ "Calm Sea, 4K@@video": "穏やかな海 4K",
+ "First Light@@video": "夜明けの光",
+ "A night under the stars@@video": "星空の下の一夜",
+ "Waves at sunrise@@video": "日の出の波",
+ "Dawn over the mountains@@video": "山々の夜明け",
+ "Miami@@city": "マイアミ",
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma の言語：{0}。テレビの言語：{1}。テレビに合わせるには「テレビと同じ」を選んでください。"
 }

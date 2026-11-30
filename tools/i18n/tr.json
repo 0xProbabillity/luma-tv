@@ -658,5 +658,13 @@
  "{0} crashes this week": {
   "one": "Bu hafta {0} çökme",
   "other": "Bu hafta {0} çökme"
- }
+ },
+ "Under the Milky Way@@video": "Samanyolu’nun Altında",
+ "Calm Sea, 4K@@video": "Sakin Deniz, 4K",
+ "First Light@@video": "İlk Işık",
+ "A night under the stars@@video": "Yıldızların altında bir gece",
+ "Waves at sunrise@@video": "Gün doğumunda dalgalar",
+ "Dawn over the mountains@@video": "Dağların üzerinde şafak",
+ "Miami@@city": "Miami",
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma'nın dili: {0}. TV'nin dili: {1}. Yeniden TV'nin dilini kullanmak için “TV ile aynı” seçeneğini seçin."
 }
