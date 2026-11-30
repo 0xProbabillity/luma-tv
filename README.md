@@ -137,6 +137,9 @@ works on any Android TV.
 
 ## Install
 
+New to ADB, or want an AI agent to do it? [INSTALL.md](INSTALL.md) walks through every step, from turning on
+debugging on the TV to undoing it all.
+
 Put the computer and the TV on the same network, then connect once (the TV asks you to allow it):
 
 ```bash
