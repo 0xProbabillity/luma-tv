@@ -139,6 +139,59 @@ header{display:flex;align-items:center;gap:12px;min-height:48px}
 .qr{width:64px;height:64px;margin:0 auto;border-radius:16px;display:grid;place-items:center;background:var(--glass);border:1px solid var(--stroke)}
 .qr svg{width:32px;height:32px}
 #hap{position:absolute;left:-200px;opacity:0;pointer-events:none}
+/* Voice: a sheet with a listening orb, the words, and what the TV did. */
+.round.mic{color:#fff;background:linear-gradient(135deg,rgba(139,140,255,.55),rgba(176,124,255,.55));border-color:rgba(255,255,255,.16)}
+.vorb{position:relative;width:132px;height:132px;margin:8px auto 14px;border-radius:50%;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.vorb .core{width:84px;height:84px;border-radius:50%;background:conic-gradient(from var(--a,0deg),#5B5BFF,#9B5CFF,#FF6FB5,#5FA8FF,#5B5BFF);box-shadow:0 10px 40px rgba(130,110,255,.55),inset 0 0 0 1px rgba(255,255,255,.18);transform:scale(var(--s,1));transition:transform .12s;display:grid;place-items:center}
+.vorb .core::after{content:'';position:absolute;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.7),rgba(255,255,255,0) 45%)}
+.vorb svg{position:relative;z-index:1;width:30px;height:30px;color:#fff;stroke-width:2}
+.vorb .halo{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(200,190,255,.6);opacity:0}
+.vorb.on .halo{animation:halo 1.6s ease-out infinite}
+.vorb.on .core{animation:spin 3s linear infinite}
+.vorb.busy .core{animation:spin .9s linear infinite}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes spin{to{--a:360deg}}
+@keyframes halo{from{transform:scale(.65);opacity:.9}to{transform:scale(1.15);opacity:0}}
+.vstate{text-align:center;color:var(--dim);font-size:13px;min-height:18px}
+.vtext{text-align:center;font-size:20px;font-weight:600;letter-spacing:-.01em;min-height:28px;margin:4px 0 14px;word-break:break-word}
+.vresult{display:none;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid var(--stroke);margin-bottom:12px}
+.vresult.show{display:flex}
+.vresult i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#06210F;font-style:normal;font-weight:800;font-size:15px}
+.vresult.bad i{background:var(--bad);color:#2A0603}
+.vresult b{display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vresult small{display:block;color:var(--dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vresult div{min-width:0}
+.field .send{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.field .send svg{width:18px;height:18px;stroke-width:2.2}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:12px -18px 0;padding:0 18px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 14px;border-radius:17px;background:rgba(255,255,255,.08);border:1px solid var(--stroke);color:var(--ink);font-size:13.5px;white-space:nowrap}
+.chip:active{background:rgba(255,255,255,.16)}
+/* Claude: commands Luma doesn't know, its keys and what they spent. */
+.claudeLink{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--stroke);color:var(--ink);font-size:14.5px;text-align:left}
+.claudeLink .spark{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(135deg,#D97757,#C15F3C);color:#fff;font-size:15px;font-weight:700}
+.claudeLink span{flex:1;min-width:0}
+.claudeLink small{color:var(--dim);font-size:12.5px;white-space:nowrap}
+.claudeLink b{color:var(--faint);font-weight:400;font-size:18px}
+#claudeSheet .card{max-height:88vh;overflow-y:auto;overscroll-behavior:contain}
+.cstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.cstat{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--stroke)}
+.cstat small{display:block;color:var(--dim);font-size:12px}
+.cstat b{display:block;font-size:22px;font-weight:650;letter-spacing:-.02em;margin:2px 0}
+.cstat em{font-style:normal;color:var(--faint);font-size:12px}
+.chead{margin:18px 0 6px;color:var(--dim);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
+.krow{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--stroke)}
+.krow:last-child{border-bottom:0}
+.krow div{flex:1;min-width:0}
+.krow b{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.krow small{display:block;color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:rgba(48,209,88,.18);color:var(--ok);font-size:11px;font-weight:650;vertical-align:2px}
+.kbtn{flex:none;height:32px;padding:0 12px;border-radius:16px;background:rgba(255,255,255,.1);color:var(--ink);font-size:13.5px;font-weight:600}
+.kdel{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,69,58,.14);color:var(--bad)}
+.kdel svg{width:16px;height:16px}
+.cempty{color:var(--faint);font-size:13.5px;padding:8px 0}
+.clinks{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:13px}
+.clinks a,.clinks button{color:var(--accent);text-decoration:none;font-size:13px}
 @media (max-height:640px){.key{width:54px;height:54px}.capsule{height:48px}.app{width:92px}#app{gap:11px}}
 </style>
 </head>
@@ -146,6 +199,7 @@ header{display:flex;align-items:center;gap:12px;min-height:48px}
 <main id="app">
   <header>
     <div class="title"><div class="name" id="tv">Luma</div><div class="status" id="status"><i></i><span id="statusText">Connecting…</span></div></div>
+    <button class="round mic" id="mic" aria-label="Voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
     <button class="round" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
     <button class="round power" data-key="power" aria-label="Power"><svg viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M6.7 6.9a7.4 7.4 0 1 0 10.6 0"/></svg></button>
   </header>
@@ -190,6 +244,32 @@ header{display:flex;align-items:center;gap:12px;min-height:48px}
     <div class="note" id="note">Letters appear on the TV as you type. Search sends them.</div>
   </div>
 </div>
+<div class="sheet" id="voiceSheet">
+  <div class="card">
+    <div class="top"><h2>Voice</h2><button class="done" id="voiceDone">Done</button></div>
+    <div class="vorb" id="vorb" role="button" aria-label="Speak"><span class="halo"></span><span class="core"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span></div>
+    <div class="vstate" id="vstate">Tap and speak</div>
+    <div class="vtext" id="vtext"></div>
+    <div class="vresult" id="vresult"><i id="vmark">✓</i><div><b id="vtitle"></b><small id="vdetail"></small></div></div>
+    <form class="field" id="vform"><input id="vinput" type="text" autocomplete="off" enterkeyhint="send" placeholder="Type or dictate a command"><button class="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+    <div class="chips" id="chips"></div>
+    <button class="claudeLink" id="claudeLink"><i class="spark">✳</i><span>Claude<small id="claudeSummary"> · Off</small></span><b>›</b></button>
+  </div>
+</div>
+<div class="sheet" id="claudeSheet">
+  <div class="card prefs">
+    <div class="top"><h2>Claude</h2><button class="done" id="claudeDone">Done</button></div>
+    <p class="note" style="margin:0;font-size:13.5px;color:var(--dim)">Commands Luma doesn't know (“put on something funny about cats”) go to Claude, by Anthropic, which picks the right one. It uses your API key: only the words you said and your apps' names are sent.</p>
+    <div class="row"><label>Use Claude<small id="cModel">For commands Luma doesn't know</small></label><button class="toggle" role="switch" id="cOn" aria-label="Use Claude"></button></div>
+    <div class="cstats"><div class="cstat"><small>This month</small><b id="cMonth">$0</b><em id="cMonthN">0 commands</em></div><div class="cstat"><small>All time</small><b id="cTotal">$0</b><em id="cTotalN">0 commands</em></div></div>
+    <div class="note" style="margin-top:6px">Worked out from each reply's tokens at Anthropic's prices. The exact bill is in your Anthropic console.</div>
+    <div class="chead">Keys</div>
+    <div id="cKeys"></div>
+    <form class="field" id="cForm" style="margin-top:10px"><input id="cKey" type="password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Paste an API key: sk-ant-…"><button class="send" aria-label="Add key"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form>
+    <div class="note" id="cNote">Make a key at console.anthropic.com → API keys, copy it, paste it here. The TV checks it, then keeps it; this phone never gets it back.</div>
+    <div class="clinks"><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic console ↗</a><button id="cReset">Reset spending</button></div>
+  </div>
+</div>
 <div class="sheet" id="prefsSheet">
   <div class="card prefs">
     <div class="top"><h2>Remote settings</h2><button class="done" id="prefsDone">Done</button></div>
@@ -197,6 +277,7 @@ header{display:flex;align-items:center;gap:12px;min-height:48px}
     <div class="row"><label for="scrollSpeed">Scrolling speed<small>Two fingers on the touchpad</small></label><input type="range" id="scrollSpeed" min="0.3" max="3" step="0.05"></div>
     <div class="row"><label>Natural scrolling<small>Content follows your fingers</small></label><button class="toggle" role="switch" id="natural" aria-label="Natural scrolling"></button></div>
     <div class="row"><label>Haptics</label><button class="toggle" role="switch" id="haptics" aria-label="Haptics"></button></div>
+    <button class="claudeLink" id="claudeLink2"><i class="spark">✳</i><span>Claude for voice<small id="claudeSummary2"> · Off</small></span><b>›</b></button>
   </div>
 </div>
 <div class="sheet" id="secureSheet">
@@ -211,6 +292,8 @@ header{display:flex;align-items:center;gap:12px;min-height:48px}
 <div class="gate" id="gate"><div><div class="qr"><svg viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M8 12h8"/></svg></div><h1>Scan the code on your TV</h1><p id="gateText">Open Home on the TV and point your phone's camera at the code in the corner.</p></div></div>
 <label id="hap"><input type="checkbox" switch></label>
 <script>
+// Translations: the TV adds window.T and window.TP to the page in Luma's language; without them the English stays.
+const T=window.T||((p,...a)=>p.replace(/\{(\d)\}/g,(m,i)=>a[i])),TP=window.TP||((n,one,other)=>(n===1?one:other).replace('{0}',n));
 (()=>{
 const $=id=>document.getElementById(id);
 // The token is the code's path. It is kept, so a bookmark or a Home Screen icon works without scanning again.
@@ -241,8 +324,10 @@ function send(m){
   if(open&&ws.readyState===1){ws.send(m);return true}return false}
 function handle(m){const c=m[0],a=m.slice(2);
   if(c==='o'){lastPong=Date.now();return}
-  if(c==='h'){const h=JSON.parse(a||'{}');if(h.name)$('tv').textContent=h.name;access=h.access!==false;tlsPort=h.tls||0;pad.classList.toggle('noaccess',!access);setStatus('on',access?'Connected':'Connected · pointer off');return}
+  if(c==='h'){const h=JSON.parse(a||'{}');if(h.name)$('tv').textContent=h.name;if(h.lang)voiceLang(h.lang);send('y');access=h.access!==false;tlsPort=h.tls||0;pad.classList.toggle('noaccess',!access);setStatus('on',access?'Connected':'Connected · pointer off');return}
   if(c==='f'){field=JSON.parse(a||'{}');syncPill();return}
+  if(c==='r'){voiceReply(JSON.parse(a||'{}'));return}
+  if(c==='y'){claude=JSON.parse(a||'{}');paintClaude();return}
   if(c==='x'){say(a);tick(true)}}
 function connect(){
   if(!token){gate();return}
@@ -477,6 +562,86 @@ const appsRow=$('apps');
 function edges(){const max=appsRow.scrollWidth-appsRow.clientWidth,x=appsRow.scrollLeft;
   appsRow.style.setProperty('--l',Math.min(18,Math.max(0,x))+'px');appsRow.style.setProperty('--r',Math.min(18,Math.max(0,max-x))+'px')}
 appsRow.addEventListener('scroll',edges,{passive:true});window.addEventListener('resize',edges);
+
+/* ---------- Voice ----------
+   The phone's own speech recognition where the browser offers it (secure pages in Chrome and Safari); otherwise the
+   keyboard's dictation key fills the field. Either way the TV gets the words ("v …"), carries them out and answers. */
+const voiceSheet=$('voiceSheet'),vorb=$('vorb'),vstate=$('vstate'),vtext=$('vtext'),vinput=$('vinput'),vresult=$('vresult');
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let lang=(navigator.language||'en-US').toLowerCase().startsWith('ru')?'ru-RU':'en-US',rec=null,hearing=false,waiting=0;
+const EXAMPLES={'ru-RU':['Включи последний ролик Айдена','Найди на YouTube котиков','Открой Netflix','Громче','Пауза','Домой'],
+  'en-US':['Play the latest video from MKBHD','Search YouTube for cats','Open Netflix','Louder','Pause','Go home']};
+const WORDS={'ru-RU':{tap:'Нажмите и говорите',listen:'Слушаю…',type:'Скажите в микрофон клавиатуры или напишите',work:'Выполняю…',field:'Напишите или продиктуйте команду',off:'ТВ ещё не подключён'},
+  'en-US':{tap:'Tap and speak',listen:'Listening…',type:'Use your keyboard\u2019s mic, or type',work:'Working…',field:'Type or dictate a command',off:'The TV is not connected yet.'}};
+function w(k){return (WORDS[lang]||WORDS['en-US'])[k]}
+function voiceLang(l){lang=l==='ru-RU'?'ru-RU':'en-US';paintChips();vinput.placeholder=w('field');if(!hearing&&!waiting)vstate.textContent=Recognition?w('tap'):w('type')}
+function paintChips(){const box=$('chips');box.textContent='';for(const e of EXAMPLES[lang]){const b=document.createElement('button');b.className='chip';b.textContent=e;b.addEventListener('click',()=>{tick();command(e)});box.appendChild(b)}}
+function command(text){text=text.trim();if(!text)return;
+  if(!send('v '+text)){say(w('off'));return}
+  vtext.textContent=text;vstate.textContent=w('work');vorb.classList.add('busy');vresult.classList.remove('show');
+  clearTimeout(waiting);waiting=setTimeout(()=>{waiting=0;vorb.classList.remove('busy');vstate.textContent=Recognition?w('tap'):w('type')},15000)}
+function voiceReply(r){clearTimeout(waiting);waiting=0;vorb.classList.remove('busy');tick(!r.ok);
+  vstate.textContent=Recognition?w('tap'):w('type');
+  $('vtitle').textContent=r.title||'';$('vdetail').textContent=r.detail||'';$('vmark').textContent=r.ok?'\u2713':'!';
+  vresult.classList.toggle('bad',!r.ok);vresult.classList.add('show');
+  if(!voiceSheet.classList.contains('open'))say((r.ok?'':'\u26a0\ufe0e ')+(r.title||''))}
+function listenOnPhone(){
+  if(!Recognition){vinput.focus();return}
+  if(hearing){try{rec.stop()}catch(e){}return}
+  rec=new Recognition();rec.lang=lang;rec.interimResults=true;rec.maxAlternatives=1;rec.continuous=false;
+  let finalText='';
+  rec.onstart=()=>{hearing=true;vorb.classList.add('on');vstate.textContent=w('listen');vtext.textContent='';vresult.classList.remove('show')};
+  rec.onresult=e=>{let t='';for(const r of e.results){t+=r[0].transcript;if(r.isFinal)finalText=t}vtext.textContent=t};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){say(w('type'));vinput.focus()}};
+  rec.onend=()=>{hearing=false;vorb.classList.remove('on');const t=(finalText||vtext.textContent).trim();if(t)command(t);else vstate.textContent=w('tap')};
+  try{rec.start();tick()}catch(e){vinput.focus()}}
+function openVoice(){tick();vresult.classList.remove('show');vtext.textContent='';voiceLang(lang);voiceSheet.classList.add('open');if(Recognition)listenOnPhone();else setTimeout(()=>vinput.focus({preventScroll:true}),60)}
+function closeVoice(){if(hearing)try{rec.abort()}catch(e){}vinput.blur();voiceSheet.classList.remove('open')}
+$('mic').addEventListener('click',openVoice);
+$('voiceDone').addEventListener('click',closeVoice);
+vorb.addEventListener('click',listenOnPhone);
+voiceSheet.addEventListener('pointerdown',e=>{if(e.target===voiceSheet)closeVoice()});
+$('vform').addEventListener('submit',e=>{e.preventDefault();tick();const t=vinput.value;vinput.value='';command(t)});
+paintChips();
+
+/* ---------- Claude ----------
+   The TV keeps the keys and counts what they spend; this page sees each key's last four characters ("y {…}"). */
+let claude=null,checking=false;
+const claudeSheet=$('claudeSheet'),cKey=$('cKey'),cNote=$('cNote');
+const NOTE=cNote.textContent;
+function money(m){if(!m)return '$0';const d=m/1e6;return d<.01?'<$0.01':'$'+d.toFixed(d<1?3:2)}
+function plural(n){return TP(n,'1 command','{0} commands')}
+function day(t){return t?new Date(t).toLocaleDateString(document.documentElement.lang||undefined,{day:'numeric',month:'short'}):''}
+function paintClaude(){
+  if(checking){checking=false;cNote.textContent=NOTE}
+  const c=claude||{keys:[]},on=!!c.on,sum=' · '+(c.keys.length&&on?T('On · {0} this month',money(c.monthMicros)):T('Off'));
+  $('claudeSummary').textContent=sum;$('claudeSummary2').textContent=sum;
+  $('cOn').setAttribute('aria-checked',on);
+  $('cModel').textContent=c.keys.length?(on?T('On · {0}',c.model||''):'Off · keys kept on the TV'):'Add a key below to turn it on';
+  $('cMonth').textContent=money(c.monthMicros);$('cMonthN').textContent=plural(c.monthUses||0);
+  $('cTotal').textContent=money(c.micros);$('cTotalN').textContent=plural(c.uses||0)+(c.last?' · '+T('last {0}',day(c.last)):'');
+  const box=$('cKeys');box.textContent='';
+  if(!c.keys.length){const e=document.createElement('div');e.className='cempty';e.textContent='No keys yet.';box.appendChild(e)}
+  for(const k of c.keys){
+    const row=document.createElement('div');row.className='krow';
+    const info=document.createElement('div');const b=document.createElement('b');b.textContent='•••• '+k.tail;
+    if(k.active&&on){const s=document.createElement('span');s.className='badge';s.textContent='In use';b.appendChild(s)}
+    const sm=document.createElement('small');sm.textContent=T('Added {0}',day(k.added))+' · '+money(k.micros)+' · '+plural(k.uses||0);
+    info.append(b,sm);row.appendChild(info);
+    if(!(k.active&&on)){const u=document.createElement('button');u.className='kbtn';u.textContent=T('Use');u.addEventListener('click',()=>{tick();send('y use '+k.id)});row.appendChild(u)}
+    const d=document.createElement('button');d.className='kdel';d.setAttribute('aria-label','Remove key');d.innerHTML='<svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>';
+    d.addEventListener('click',()=>{if(confirm(T('Remove the key ending {0} from the TV? It keeps working in your Anthropic account until you delete it there.',k.tail))){tick();send('y del '+k.id)}});
+    row.appendChild(d);box.appendChild(row)}}
+function openClaude(){tick();send('y');paintClaude();claudeSheet.classList.add('open')}
+$('claudeLink').addEventListener('click',()=>{closeVoice();openClaude()});
+$('claudeLink2').addEventListener('click',()=>{prefsSheet.classList.remove('open');openClaude()});
+$('claudeDone').addEventListener('click',()=>{cKey.blur();claudeSheet.classList.remove('open')});
+claudeSheet.addEventListener('pointerdown',e=>{if(e.target===claudeSheet){cKey.blur();claudeSheet.classList.remove('open')}});
+$('cOn').addEventListener('click',()=>{tick();if(!claude||!claude.keys.length){cKey.focus();say('Add a key first');return}send(claude.on?'y off':'y on')});
+$('cForm').addEventListener('submit',e=>{e.preventDefault();const v=cKey.value.replace(/\s+/g,'');if(!v)return;
+  if(!send('y add '+v)){say('The TV is not connected yet.');return}
+  tick();cKey.value='';cKey.blur();checking=true;cNote.textContent='Checking the key with Anthropic…'});
+$('cReset').addEventListener('click',()=>{if(confirm(T('Set the spending counters back to zero? Your keys stay.'))){tick();send('y reset')}});
 
 /* ---------- Settings sheet ---------- */
 const prefsSheet=$('prefsSheet');

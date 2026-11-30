@@ -41,8 +41,11 @@ public final class RemoteControl extends AccessibilityService {
     }
 
     @Override protected void onServiceConnected(){
+        Diag.init(this);
+        Lang.init(this);
         windows=(WindowManager)getSystemService(WINDOW_SERVICE);
         live=this;
+        filterKeys();
         Remote remote=Remote.get(this);
         watch(remote.phones()>0);
         remote.sync();remote.accessChanged();
@@ -56,16 +59,57 @@ public final class RemoteControl extends AccessibilityService {
     }
     @Override public void onInterrupt(){}
 
-    /** Accessibility events only while a phone is connected, and only those that may move the text focus. */
-    void watch(boolean on){
+    /* ---------- Voice ---------- */
+
+    /** While Luma's voice owns the mic button: sees the remote's keys (remotes that send Search), and windows opening
+     *  (remotes that hand their microphone straight to Google Assistant). Otherwise every key goes straight to apps. */
+    void filterKeys(){
         main.post(()->{
             AccessibilityServiceInfo info=getServiceInfo();if(info==null)return;
-            int types=on?AccessibilityEvent.TYPE_VIEW_FOCUSED|AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED:0;
+            int flags=Voice.get(this).ownsMic()?info.flags|AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS:info.flags&~AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
+            if(info.flags!=flags){info.flags=flags;setServiceInfo(info);}
+            watch(watching);
+        });
+    }
+    /** Google TV's remotes (the Xiaomi stick's among them) send no key for the mic button: the TV's remote service
+     *  opens Google Assistant with the remote's audio. When Assistant's voice window opens, Luma closes it at once and
+     *  listens itself; the remote's microphone is then Luma's for the TV's own speech recognizer. */
+    private static final String ASSISTANT="com.google.android.katniss";
+    private long assistantSeen;
+    private boolean assistantOpened(AccessibilityEvent e){
+        if(e.getEventType()!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||!ASSISTANT.contentEquals(String.valueOf(e.getPackageName())))return false;
+        Voice voice=Voice.get(this);
+        if(!voice.ownsMic())return false;
+        long now=SystemClock.uptimeMillis();if(now-assistantSeen<1500)return true;assistantSeen=now;
+        android.util.Log.i("LumaVoice","Assistant opened ("+e.getClassName()+"): Luma listens instead");
+        performGlobalAction(GLOBAL_ACTION_BACK);
+        // Assistant lets go of the remote's microphone as its window closes.
+        main.postDelayed(()->{if(!voice.listening())voice.toggle();},260);
+        return true;
+    }
+    /** The mic button opens Luma's voice in any app; Back while it listens stops it. Every other key passes. */
+    @Override protected boolean onKeyEvent(KeyEvent e){
+        int key=e.getKeyCode();Voice voice=Voice.get(this);
+        if(Voice.micKey(key)&&voice.ownsMic()){if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)voice.toggle();return true;}
+        if(key==KeyEvent.KEYCODE_BACK&&voice.listening()){if(e.getAction()==KeyEvent.ACTION_UP)voice.cancel();return true;}
+        return false;
+    }
+
+    /** Accessibility events only while a phone is connected, and only those that may move the text focus. */
+    private boolean watching;
+    void watch(boolean on){
+        main.post(()->{
+            watching=on;
+            AccessibilityServiceInfo info=getServiceInfo();if(info==null)return;
+            int types=(on?AccessibilityEvent.TYPE_VIEW_FOCUSED|AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED:0)|(Voice.get(this).ownsMic()?AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED:0);
             if(info.eventTypes!=types){info.eventTypes=types;setServiceInfo(info);}
             if(on)checkField();else{fingerDown=false;hide.run();}
         });
     }
-    @Override public void onAccessibilityEvent(AccessibilityEvent event){main.removeCallbacks(fieldCheck);main.postDelayed(fieldCheck,120);}
+    @Override public void onAccessibilityEvent(AccessibilityEvent event){
+        if(assistantOpened(event)||!watching)return;
+        main.removeCallbacks(fieldCheck);main.postDelayed(fieldCheck,120);
+    }
     /** Tells phones whether a text field has the focus, so they can offer the keyboard with its text. */
     private void checkField(){
         AccessibilityNodeInfo f=editable(false);

@@ -46,7 +46,8 @@ final class Places {
     static boolean due(SharedPreferences prefs){
         long now=System.currentTimeMillis();
         return pinned(prefs)==null&&now-prefs.getLong("place_auto_failed",0)>RETRY
-            &&(now-prefs.getLong("place_auto_at",0)>STALE||!TimeZone.getDefault().getID().equals(prefs.getString("place_auto_zone","")));
+            &&(now-prefs.getLong("place_auto_at",0)>STALE||!TimeZone.getDefault().getID().equals(prefs.getString("place_auto_zone",""))
+               ||!language().equals(prefs.getString("place_auto_lang","en")));
     }
 
     /** Refreshes the automatic place when it is due. Blocks: call it on WidgetBoard.IO. A failed lookup keeps the
@@ -59,12 +60,26 @@ final class Places {
             String city=o.optString("city").trim();double lat=o.optDouble("latitude"),lon=o.optDouble("longitude");
             if(city.isEmpty()||Double.isNaN(lat)||Double.isNaN(lon))continue;
             Object tz=o.opt("timezone");String zone=tz instanceof JSONObject?((JSONObject)tz).optString("id"):tz instanceof String?(String)tz:"";
-            SharedPreferences.Editor e=prefs.edit().putLong("place_auto_at",System.currentTimeMillis()).putString("place_auto_zone",TimeZone.getDefault().getID());
-            if(keepsTime(zone))e.putString("place_auto",new Place(city,join(city,o.optString("region"),o.optString("country")),o.optString("country_code"),lat,lon).json());
+            SharedPreferences.Editor e=prefs.edit().putLong("place_auto_at",System.currentTimeMillis()).putString("place_auto_zone",TimeZone.getDefault().getID()).putString("place_auto_lang",language());
+            if(keepsTime(zone))e.putString("place_auto",localized(new Place(city,join(city,o.optString("region"),o.optString("country")),o.optString("country_code"),lat,lon)).json());
             else e.remove("place_auto"); // a VPN or a far-off exit: the time zone's city is the better guess
             e.remove("place_auto_failed").apply();return;
         }
         prefs.edit().putLong("place_auto_failed",System.currentTimeMillis()).apply();
+    }
+    /** Open-Meteo's code for Luma's language: "pt" for both Portuguese, "zh" for Chinese. */
+    static String language(){return L.code().substring(0,2);}
+    /** The IP lookups name the city in English: in another language, the same city (within 30 km) by its name there. */
+    private static Place localized(Place p){
+        if(language().equals("en"))return p;
+        try{JSONArray rows=new JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?count=5&format=json&language="+language()+"&name="+URLEncoder.encode(p.name,"UTF-8"))).optJSONArray("results");
+            for(int i=0;rows!=null&&i<rows.length();i++){JSONObject r=rows.getJSONObject(i);double dlat=r.optDouble("latitude")-p.lat,dlon=(r.optDouble("longitude")-p.lon)*Math.cos(Math.toRadians(p.lat));
+                if(Math.sqrt(dlat*dlat+dlon*dlon)*111>30||r.optString("name").isEmpty())continue;String name=r.optString("name");
+                // The region often repeats the city in another spelling ("Warna, Varna, Bulgarien"): then only the country.
+                String region=r.optString("admin1");if(region.equalsIgnoreCase(p.name)||plain(region).equals(plain(name)))region="";
+                return new Place(name,join(name,region,r.optString("country")),p.country,p.lat,p.lon);}
+        }catch(Exception ignored){}
+        return p;
     }
     /** Whether a time zone shows the same time as the TV's now (an unknown one is given the benefit of the doubt). */
     private static boolean keepsTime(String zone){
@@ -101,7 +116,8 @@ final class Places {
      *  the TV's language and the languages written in that alphabet ("Берлин" is found in Russian, "Київ" in
      *  Ukrainian). The cities then come back in that language. */
     private static Set<String> languages(String query){
-        LinkedHashSet<String> out=new LinkedHashSet<>();out.add("en");
+        // Luma's language first, so cities come back by their names in it ("München", "Мюнхен"); English next.
+        LinkedHashSet<String> out=new LinkedHashSet<>();out.add(language());out.add("en");
         Character.UnicodeScript script=null;
         for(int i=0;i<query.length()&&script==null;i=query.offsetByCodePoints(i,1)){
             int c=query.codePointAt(i);if(!Character.isLetter(c))continue;

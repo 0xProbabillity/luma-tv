@@ -51,7 +51,7 @@ final class Remote {
     /** The text field focused on the TV, as last sent to phones ("f {...}"). */
     private volatile String field="f {\"edit\":false}";
 
-    private Remote(Context context){app=context;prefs=context.getSharedPreferences("luma",Context.MODE_PRIVATE);}
+    private Remote(Context context){app=context;prefs=context.getSharedPreferences("luma",Context.MODE_PRIVATE);Lang.init(context);}
 
     boolean enabled(){return prefs.getBoolean(ON,false);}
     boolean running(){return server!=null;}
@@ -66,7 +66,8 @@ final class Remote {
         for(int p=PORT;p<PORT+10&&server==null;p++){
             try{ServerSocket s=new ServerSocket();s.setReuseAddress(true);s.bind(new InetSocketAddress(p),16);server=s;port=p;}catch(IOException ignored){}
         }
-        if(server==null)return;
+        if(server==null){Diag.warn("Remote","no free port from "+PORT);return;}
+        Diag.log("Remote","server on port "+port);
         listen(server,"Luma remote");
         // HTTPS for Air Mouse, on the next free port. Making the key takes a second or two the first time: off the
         // main thread, and the plain page works meanwhile.
@@ -82,7 +83,7 @@ final class Remote {
                     if(secure!=null)listen(secure,"Luma remote https");
                 }
                 accessChanged();
-            }catch(Exception e){android.util.Log.w("LumaRemote","No HTTPS: "+e);}
+            }catch(Exception e){Diag.warn("Remote","no HTTPS: "+e);}
         },"Luma remote keys");
         t.setDaemon(true);t.setPriority(Thread.MIN_PRIORITY);t.start();
         changed();
@@ -206,7 +207,7 @@ final class Remote {
                 if(!parts[0].equals("GET")){respond(s,405,"text/plain","Only GET".getBytes(),null);continue;}
                 switch(path){
                     case "/ws":
-                        if(!ok){respond(s,403,"text/plain","Scan the code on the TV again.".getBytes(),null);return;}
+                        if(!ok){respond(s,403,"text/plain",L.t("Scan the code on the TV again.").getBytes(StandardCharsets.UTF_8),null);return;}
                         String key=headers.get("sec-websocket-key");if(key==null){respond(s,400,"text/plain","WebSocket only".getBytes(),null);return;}
                         String accept=Base64.encodeToString(MessageDigest.getInstance("SHA-1").digest((key+"258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes(StandardCharsets.US_ASCII)),Base64.NO_WRAP);
                         OutputStream out=s.getOutputStream();
@@ -250,9 +251,14 @@ final class Remote {
         byte[] body=gz?pageGz:page;
         respondRaw(s,"200 OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-cache\r\nETag: "+etag+"\r\n"+(gz?"Content-Encoding: gzip\r\n":"")+"Content-Length: "+body.length+"\r\n",body);
     }
+    private String pageLanguage;
+    /** The page in Luma's language: built once per language. The page itself stays English; a small script swaps its
+     *  words for the translations as they appear (texts set later by the page's own code included). */
     private synchronized void loadPage() throws IOException{
-        if(page!=null)return;
+        if(page!=null&&L.code().equals(pageLanguage))return;
+        pageLanguage=L.code();
         try(InputStream in=app.getResources().openRawResource(R.raw.remote)){page=readAll(in);}
+        if(!L.english())page=localize(new String(page,StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
         ByteArrayOutputStream b=new ByteArrayOutputStream();try(GZIPOutputStream z=new GZIPOutputStream(b)){z.write(page);}pageGz=b.toByteArray();
     }
     private static void respond(Socket s,int code,String type,byte[] body,String cache) throws IOException{
@@ -333,12 +339,25 @@ final class Remote {
     String hello(){
         try{
             String name=Settings.Global.getString(app.getContentResolver(),"device_name");if(name==null||name.isEmpty())name=Build.MODEL;
-            return "h "+new JSONObject().put("name",name).put("access",RemoteControl.live!=null).put("tls",secure!=null?securePort:0).toString();
+            return "h "+new JSONObject().put("name",name).put("access",RemoteControl.live!=null).put("tls",secure!=null?securePort:0).put("lang",Voice.LOCALES[Voice.get(app).language()]).toString();
         }catch(JSONException e){return "h {}";}
     }
     void accessChanged(){String h=hello();for(Phone p:phones)p.send(h);changed();}
     void field(String json){String f="f "+json;if(f.equals(field))return;field=f;for(Phone p:phones)p.send(f);}
-    void notice(Phone to,String text){if(to!=null)to.send("x "+text);}
+    private String localize(String html){
+        org.json.JSONObject words=new org.json.JSONObject();String js="";
+        try(java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(app.getResources().openRawResource(R.raw.remote_words),StandardCharsets.UTF_8))){
+            String key;while((key=r.readLine())!=null){if(key.isEmpty())continue;
+                Map<String,String> forms=L.forms(key);if(forms!=null){words.put(key,new org.json.JSONObject(forms));continue;}
+                String t=L.t(key);if(!t.equals(key))words.put(key,t);}
+            js=new String(readAll(app.getResources().openRawResource(R.raw.remote_i18n)),StandardCharsets.UTF_8);
+        }catch(Exception ignored){}
+        String tag=Lang.locale().toLanguageTag().replaceAll("-u-.*","");
+        String script="<script>var D="+words.toString().replace("</","<\\/")+",LANG=\""+tag+"\";\n"+js+"</script>"
+            +(L.rtl()?"<style>p,h1,h2,h3,label,small,em,.hint,.sheet,.gate,.toast{unicode-bidi:plaintext}</style>":"");
+        return html.replaceFirst("<html lang=\"en\">","<html lang=\""+tag+"\">").replaceFirst("<head>","<head>"+java.util.regex.Matcher.quoteReplacement(script));
+    }
+    void notice(Phone to,String text){if(to!=null)to.send("x "+L.t(text));}
     /** Arrows pressed before Luma's keyboard is allowed: says once per phone where to allow it. */
     void keysMissing(Phone to){if(to!=null&&!to.toldKeys){to.toldKeys=true;notice(to,"Arrows in every app need a one-time setup on the TV: Luma → Settings → Phone remote → Arrows and OK.");}}
 
@@ -350,7 +369,7 @@ final class Remote {
         Phone(Socket s,InputStream in,OutputStream out){socket=s;this.in=in;this.out=out;id=null;queue=null;}
         Phone(String id){socket=null;in=null;out=null;this.id=id;queue=new ArrayDeque<>();}
         void joined(){
-            phones.add(this);
+            phones.add(this);Diag.log("Remote","a phone connected ("+phones.size()+")");
             if(phones.size()==1){RemoteControl r=RemoteControl.live;if(r!=null)r.watch(true);}
             Adb.get(app).phones(phones.size());
             changed();
@@ -358,6 +377,7 @@ final class Remote {
         }
         private void left(){
             if(!phones.remove(this))return;
+            Diag.log("Remote","a phone left ("+phones.size()+")");
             if(phones.isEmpty()){RemoteControl r=RemoteControl.live;if(r!=null)r.watch(false);}
             Adb.get(app).phones(phones.size());
             changed();
@@ -385,7 +405,7 @@ final class Remote {
                     if(message.size()>65536)break;
                     if(!fin)continue;
                     if(messageOp==1)try{command(this,new String(message.toByteArray(),StandardCharsets.UTF_8));}
-                        catch(RuntimeException|LinkageError e){android.util.Log.w("LumaRemote","command failed",e);send("x "+e);} // one bad command never drops the phone
+                        catch(RuntimeException|LinkageError e){Diag.warn("Remote","command failed",e);send("x "+e);} // one bad command never drops the phone
                     message.reset();
                 }
             }catch(IOException ignored){
@@ -431,8 +451,45 @@ final class Remote {
             case 'a':launch(arg,from);return;
             case 'z':if(r!=null)r.center();return;
             case 'k':key(arg,from,r);return;
+            case 'v':voice(arg,from);return;
+            case 'y':claude(arg,from);return;
         }
     }
+    /** Words said or typed into the phone's Voice sheet: the TV carries them out and answers "r {…}". */
+    private void voice(String words,Phone from){
+        if(words.trim().isEmpty())return;
+        Voice.get(app).run(words.length()>300?words.substring(0,300):words,(ok,heard,title,detail)->{
+            try{from.send("r "+new JSONObject().put("ok",ok).put("heard",heard).put("title",title).put("detail",detail));}catch(JSONException ignored){}
+        });
+    }
+    /** The phone's Claude page: y (state) · y add KEY · y use ID · y del ID · y on · y off · y reset. Every phone gets
+     *  "y {…}" when anything changes; keys themselves never leave the TV, only their last four characters. */
+    private void claude(String arg,Phone from){
+        Claude.Keys keys=Voice.get(app).keys;
+        String[] p=arg.trim().split("\\s+",2);String verb=p[0],rest=p.length>1?p[1].replaceAll("\\s+",""):"";
+        switch(verb){
+            case "":from.send("y "+keys.state());return;
+            case "add":
+                if(rest.length()<20){notice(from,"That doesn't look like a whole key. Copy it again from console.anthropic.com.");return;}
+                new Thread(()->{
+                    String why=null;
+                    try{if(!Claude.check(rest))why="Anthropic doesn't accept this key. Copy it again from console.anthropic.com.";}
+                    catch(Claude.Failure f){why=f.kind==Claude.Failure.OFFLINE?"The TV can't reach Anthropic. Check its internet.":"Anthropic didn't answer. Try again in a moment.";}
+                    if(why!=null){notice(from,why);from.send("y "+keys.state());return;}
+                    keys.add(rest);main.post(this::claudeChanged);notice(from,"Key added. Claude is on.");
+                },"Luma Claude key").start();
+                return;
+            case "use":keys.use(rest);break;
+            case "del":keys.remove(rest);break;
+            case "on":if(!keys.any()){notice(from,"Add a key first.");return;}keys.setOn(true);break;
+            case "off":keys.setOn(false);break;
+            case "reset":keys.resetStats();break;
+            default:return;
+        }
+        claudeChanged();
+    }
+    /** Claude's keys or spending changed: every phone and Luma's Settings show it. */
+    void claudeChanged(){String s="y "+Voice.get(app).keys.state();for(Phone p:phones)p.send(s);changed();}
     private static float[] floats(String s){
         float[] d=new float[2];String[] p=s.split(" ");
         for(int i=0;i<2&&i<p.length;i++)try{float v=Float.parseFloat(p[i]);d[i]=Float.isNaN(v)?0:Math.max(-2000,Math.min(2000,v));}catch(NumberFormatException ignored){}
@@ -457,7 +514,7 @@ final class Remote {
         }
         r.key(key,from);
     }
-    private static void media(AudioManager audio,int code){
+    static void media(AudioManager audio,int code){
         long now=SystemClock.uptimeMillis();
         audio.dispatchMediaKeyEvent(new KeyEvent(now,now,KeyEvent.ACTION_DOWN,code,0));
         audio.dispatchMediaKeyEvent(new KeyEvent(now,now,KeyEvent.ACTION_UP,code,0));

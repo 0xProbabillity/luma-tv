@@ -124,8 +124,8 @@ final class InputsWidget extends Widget {
         for(int i=0;i<tiles.size();i++){
             Input in=inputs.get(i);Tile t=tiles.get(i);
             String state=in.tuner?"Antenna and cable channels":in.state==TvInputManager.INPUT_STATE_CONNECTED?(in.cec?"On":"Connected"):in.state==TvInputManager.INPUT_STATE_CONNECTED_STANDBY?"Standby":"Nothing connected";
-            if(in.cec)state=in.port+" · "+state;
-            String hero=state+" · OK switches to "+(in.cec?"it":in.name);
+            state=L.t(state);if(in.cec)state=in.port+" · "+state;
+            String hero=in.cec?L.f("{0} · OK switches to it",state):L.f("{0} · OK switches to {1}",state,L.t(in.name));
             t.set(state,hero,!in.tuner&&in.state==TvInputManager.INPUT_STATE_CONNECTED);
         }
     }

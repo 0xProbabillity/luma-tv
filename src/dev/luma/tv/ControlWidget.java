@@ -42,17 +42,18 @@ final class ControlWidget extends Widget {
             else if(caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)){
                 WifiInfo info=((WifiManager)c.getApplicationContext().getSystemService(Context.WIFI_SERVICE)).getConnectionInfo();
                 String ssid=info==null?null:info.getSSID();if(ssid!=null){ssid=ssid.replace("\"","");if(ssid.startsWith("<")||ssid.isEmpty())ssid=null;}
-                int level=info==null?0:WifiManager.calculateSignalLevel(info.getRssi(),4);String signal=new String[]{"Weak","Fair","Good","Excellent"}[Math.max(0,Math.min(3,level))];
+                int level=info==null?0:WifiManager.calculateSignalLevel(info.getRssi(),4);String signal=L.t(new String[]{"Weak signal","Fair signal","Good signal","Excellent signal"}[Math.max(0,Math.min(3,level))]);
                 boolean online=caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
                 network.glyph.kind("wifi");network.name.setText("Wi-Fi");
-                network.set(ssid!=null?ssid:online?signal+" signal":"No internet",(ssid!=null?"Connected to "+ssid+". ":"Connected. ")+signal+" signal"+(online?"":", no internet")+". OK opens Wi-Fi settings.",true);
+                network.set(ssid!=null?ssid:online?signal:"No internet",ssid!=null?L.f(online?"Connected to {0}. {1}. OK opens Wi-Fi settings.":"Connected to {0}. {1}, no internet. OK opens Wi-Fi settings.",ssid,signal)
+                    :L.f(online?"Connected. {0}. OK opens Wi-Fi settings.":"Connected. {0}, no internet. OK opens Wi-Fi settings.",signal),true);
             } else {network.glyph.kind("offline");network.name.setText("Wi-Fi");network.set("Not connected","The TV is offline. OK opens Wi-Fi settings to connect.",false);}
         }catch(RuntimeException e){network.set("Network settings","OK opens network settings.",false);}
         try{
             Display.Mode mode=((android.app.Activity)host.activity()).getWindowManager().getDefaultDisplay().getMode();
             int h=Math.min(mode.getPhysicalHeight(),mode.getPhysicalWidth());String res=h>=2160?"4K":h>=1440?"1440p":h>=1080?"1080p":h>=720?"720p":h+"p";
-            String hz=Math.round(mode.getRefreshRate())+" Hz";
-            picture.set(res+" · "+hz,"Output "+res+" at "+hz+". OK opens display and sound settings: resolution, HDR, audio output and volume.",false);
+            String hz=L.f("{0} Hz",Math.round(mode.getRefreshRate()));
+            picture.set(res+" · "+hz,L.f("Output {0} at {1}. OK opens display and sound settings: resolution, HDR, audio output and volume.",res,hz),false);
         }catch(RuntimeException e){picture.set("Display and audio","OK opens display and sound settings.",false);}
     }
 }

@@ -55,7 +55,7 @@ final class Promo {
                 out[i]=new Object[]{x.optString("title",(String)b[0]),x.optString("line",(String)b[1]),x.optString("detail",(String)b[2]),art,(float)x.optDouble("progress",(Float)b[4])};
             }
             VIDEOS=out;
-        }catch(Exception e){android.util.Log.w("Luma","promo.json",e);}
+        }catch(Exception e){Diag.warn("Promo","promo.json",e);}
     }
 
     /** Square cover art for the song: a warm dusk gradient with a low sun and its reflection. */

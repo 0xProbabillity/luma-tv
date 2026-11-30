@@ -73,7 +73,7 @@ final class HouseWidgets extends FrameLayout {
         addView(row,pos(5*SCENE_W+4*SCENE_GAP,SCENE_H,sceneX-(SCENE_W-SCENE_D)/2,sceneY));
 
         statusRow=new LinearLayout(activity);statusRow.setGravity(Gravity.CENTER);
-        dot=new View(activity);dot.setBackground(round(0xFF34C759,3));LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(px(6),px(6));dp.rightMargin=px(8);statusRow.addView(dot,dp);
+        dot=new View(activity);dot.setBackground(round(0xFF34C759,3));LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(px(6),px(6));dp.setMarginEnd(px(8));statusRow.addView(dot,dp);
         status=text("Connecting to House Control…",12.5f,ink(0xB8));status.setSingleLine(true);statusRow.addView(status,new LinearLayout.LayoutParams(-2,-2));
         if(layout!=Layout.MODEL){
             card=null;ground=null;backdrop=null;still=null;after=null;cover=null;openHint=null;
@@ -95,7 +95,7 @@ final class HouseWidgets extends FrameLayout {
         openHint=text("Open House Control",12.5f,callbacks.light()?Color.WHITE:0xFF1D1D1F);openHint.setGravity(Gravity.CENTER);openHint.setPadding(px(14),0,px(14),0);
         openHint.setBackground(round(callbacks.light()?0xFF1D1D1F:0xF7FFFFFF,13));openHint.setAlpha(0);
         LayoutParams hp=new LayoutParams(-2,px(26));hp.gravity=Gravity.TOP|Gravity.LEFT;addView(openHint,hp);
-        openHint.post(()->{openHint.setTranslationX(px(CARD_X+CARD_W/2)-openHint.getWidth()/2f);openHint.setTranslationY(px(STATUS_Y+10)-openHint.getHeight()/2f);});
+        openHint.post(()->{float cx=px(CARD_X+CARD_W/2);if(L.rtl())cx=getWidth()-cx;openHint.setTranslationX(cx-openHint.getWidth()/2f);openHint.setTranslationY(px(STATUS_Y+10)-openHint.getHeight()/2f);});
 
         card.setPivotX(px(CARD_W/2));card.setPivotY(px(H*.62f));
         Bitmap kept=lastPicture[callbacks.light()?1:0];
@@ -112,7 +112,7 @@ final class HouseWidgets extends FrameLayout {
                 statusRow.animate().alpha(focus?0:1).setDuration(focus?140:260).setStartDelay(focus?0:80).start();
             } else {card.setScaleX(s);card.setScaleY(s);openHint.setAlpha(focus?1:0);statusRow.setAlpha(focus?0:1);}
         });
-        cover.setOnKeyListener((v,key,event)->{if(event.getAction()!=KeyEvent.ACTION_DOWN)return false;if(key==KeyEvent.KEYCODE_DPAD_DOWN){callbacks.down(centerX(card));return true;}if(key==KeyEvent.KEYCODE_DPAD_UP){callbacks.up();return true;}if(key==KeyEvent.KEYCODE_DPAD_LEFT){focusLastScene();return true;}if(key==KeyEvent.KEYCODE_DPAD_RIGHT){callbacks.edge(1);return true;}return false;});
+        cover.setOnKeyListener((v,key,event)->{if(event.getAction()!=KeyEvent.ACTION_DOWN)return false;key=L.mirror(key);if(key==KeyEvent.KEYCODE_DPAD_DOWN){callbacks.down(centerX(card));return true;}if(key==KeyEvent.KEYCODE_DPAD_UP){callbacks.up();return true;}if(key==KeyEvent.KEYCODE_DPAD_LEFT){focusLastScene();return true;}if(key==KeyEvent.KEYCODE_DPAD_RIGHT){callbacks.edge(1);return true;}return false;});
     }
     private void startRenderer(){
         if(!attached||!active||!hasModel()||model!=null)return;
@@ -192,8 +192,8 @@ final class HouseWidgets extends FrameLayout {
     int screenH(){return activity.getResources().getDisplayMetrics().heightPixels;}
     // One buffer size for the model and the flight: no reallocation (and no stall) when the portal starts.
     double widgetResolution(){return Math.min(1.0,Math.max(.6,(CARD_W*scale*1.15)/screenW()));}
-    LayoutParams pos(float w,float h,float x,float y){LayoutParams p=new LayoutParams(px(w),px(h));p.leftMargin=px(x);p.topMargin=px(y);return p;}
-    TextView text(String value,float size,int color){TextView t=new TextView(activity);t.setText(value);t.setTextColor(color);t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,px(size));t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));t.setIncludeFontPadding(false);return t;}
+    LayoutParams pos(float w,float h,float x,float y){LayoutParams p=new LayoutParams(px(w),px(h));p.setMarginStart(px(x));p.topMargin=px(y);return p;}
+    TextView text(CharSequence value,float size,int color){TextView t=Lang.text(activity);t.setText(value);t.setTextColor(color);t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,px(size));t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));t.setIncludeFontPadding(false);return t;}
     GradientDrawable round(int color,float radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(px(radius));return d;}
 
     /** A model was built (first load or a new plan): its first picture fades in, with no empty box or loading text. */
@@ -220,7 +220,7 @@ final class HouseWidgets extends FrameLayout {
         final String id,name,icon;final View disc;final SceneIcon glyph;final TextView label;boolean selected,focused;
         SceneTile(String id,String name,String icon){
             super(activity);this.id=id;this.name=name;this.icon=icon;setFocusable(true);setFocusableInTouchMode(true);setSoundEffectsEnabled(false);setClipChildren(false);
-            setContentDescription(name+" scene");
+            setContentDescription(L.f("{0} scene",L.t(name)));
             float inset=(SCENE_W-SCENE_D)/2;
             disc=new View(activity);addView(disc,pos(SCENE_D,SCENE_D,inset,0));
             if(callbacks.christmasMode())disc.setForeground(new SnowCap(true,id.hashCode()));
@@ -274,7 +274,7 @@ final class HouseWidgets extends FrameLayout {
         IBinder target=binder;if(target==null)throw new IllegalStateException("Open House Control to connect your home.");Parcel in=Parcel.obtain(),out=Parcel.obtain();try{if(scene!=null)in.writeString(scene);if(!target.transact(code,in,out,0))throw new IllegalStateException("Update House Control for home widgets.");out.readException();return new JSONObject(out.readString());}finally{in.recycle();out.recycle();}
     }
     void fetch(){if(fetching||binder==null||commandBusy)return;fetching=true;worker.execute(()->{try{JSONObject home=transact(1,null);String raw=home.toString();handler.post(()->{if(!attached)return;boolean changed=!raw.equals(snapshot);snapshot=raw;if(changed)try{update(home);}catch(RuntimeException unexpected){setStatus("Update House Control for home widgets.",false);}});}catch(Exception error){handler.post(()->{if(attached)setStatus("Open House Control to reconnect",false);});}finally{fetching=false;}});}
-    void setStatus(String value,boolean ok){if(!value.contentEquals(status.getText()))status.setText(value);if(ok!=live||dot.getBackground()==null){live=ok;dot.setBackground(round(ok?0xFF34C759:0xFFF0A94A,3));}}
+    void setStatus(String value,boolean ok){if(!L.t(value).contentEquals(status.getText()))status.setText(value);if(ok!=live||dot.getBackground()==null){live=ok;dot.setBackground(round(ok?0xFF34C759:0xFFF0A94A,3));}}
     void update(JSONObject home){
         if(home.has("error")){setStatus(home.optString("error"),false);return;}current=home;
         if(home.optBoolean("demo")&&previewSource.equals("disk")){
@@ -283,12 +283,12 @@ final class HouseWidgets extends FrameLayout {
         String name=home.optJSONObject("plan")==null?"":home.optJSONObject("plan").optString("name");
         title=home.optBoolean("demo")?(name.isEmpty()?"Demo home":name):"Your home";
         JSONObject state=home.optJSONObject("state"),lights=state==null?null:state.optJSONObject("lights");int on=0,total=lights==null?0:lights.length();if(lights!=null){Iterator<String> keys=lights.keys();while(keys.hasNext()){JSONObject light=lights.optJSONObject(keys.next());if(light!=null&&light.optBoolean("on"))on++;}}
-        boolean ready=home.optBoolean("controlReady");String lit=on==0?"All lights off":on+" of "+total+" lights on";
+        boolean ready=home.optBoolean("controlReady");String lit=on==0?L.t("All lights off"):L.p(total,"{1} of 1 light on","{1} of {0} lights on",on);
         if(System.currentTimeMillis()<warningUntil)setStatus("Some devices did not respond",false);
         else if(!ready)setStatus("Connect Smart Life in House Control",false);
-        else if(!home.optString("cloudError").isEmpty())setStatus(lit+" · Reconnecting",false);
+        else if(!home.optString("cloudError").isEmpty())setStatus(lit+" · "+L.t("Reconnecting"),false);
         else if(home.optLong("lastPoll")==0)setStatus("Updating from Smart Life…",true);
-        else setStatus(home.optBoolean("demo")?lit+" · Demo":lit,true);
+        else setStatus(home.optBoolean("demo")?lit+" · "+L.t("Demo"):lit,true);
         if(!revision.equals(home.optString("revision"))){revision=home.optString("revision");renderScenes(home.optJSONObject("plan"));}
         String selected=state==null?"":state.optString("scene");for(SceneTile t:scenes){boolean s=t.id.equals(selected);if(s!=t.selected){t.selected=s;t.paint();}}
         if(model==null)return;
@@ -301,7 +301,7 @@ final class HouseWidgets extends FrameLayout {
         row.removeAllViews();scenes.clear();JSONArray list=plan==null?null:plan.optJSONArray("scenes");int count=list==null?0:Math.min(5,list.length());
         if(count==0){for(String[] s:new String[][]{{"bright","Bright","sun"},{"cozy","Cozy","sofa"},{"movie","Movie","film"},{"night","Night","moon"},{"away","Away","door"}})addScene(s[0],s[1],s[2]);}
         else for(int i=0;i<count;i++){JSONObject s=list.optJSONObject(i);if(s==null)continue;addScene(s.optString("id"),s.optString("name",s.optString("id")),s.optString("icon","sun"));}
-        for(int i=0;i<scenes.size();i++){final int index=i;SceneTile t=scenes.get(i);t.setOnKeyListener((v,key,event)->{if(event.getAction()!=KeyEvent.ACTION_DOWN)return false;
+        for(int i=0;i<scenes.size();i++){final int index=i;SceneTile t=scenes.get(i);t.setOnKeyListener((v,key,event)->{if(event.getAction()!=KeyEvent.ACTION_DOWN)return false;key=L.mirror(key);
             if(key==KeyEvent.KEYCODE_DPAD_UP){callbacks.up();return true;}
             if(key==KeyEvent.KEYCODE_DPAD_DOWN){callbacks.down(centerX(t));return true;}
             if(key==KeyEvent.KEYCODE_DPAD_LEFT){if(index>0)scenes.get(index-1).requestFocus();else callbacks.edge(-1);return true;}
@@ -309,9 +309,9 @@ final class HouseWidgets extends FrameLayout {
             return false;});}
         if(hadFocus&&!scenes.isEmpty())scenes.get(0).requestFocus();
     }
-    void addScene(String id,String name,String icon){SceneTile t=new SceneTile(id,name,icon);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(px(SCENE_W),px(SCENE_H));if(!scenes.isEmpty())lp.leftMargin=px(SCENE_GAP);row.addView(t,lp);scenes.add(t);}
-    void runScene(String id,String name){if(commandBusy)return;if(current==null||!current.optBoolean("controlReady")){callbacks.open();return;}commandBusy=true;for(SceneTile t:scenes)t.paint();setStatus("Setting "+name+"…",true);
-        final boolean demo=current.optBoolean("demo");worker.execute(()->{try{JSONObject result=transact(demo?4:2,id);handler.post(()->{if(!attached)return;commandBusy=false;if(result.has("error")){warningUntil=System.currentTimeMillis()+15000;setStatus("Some devices did not respond",false);Toast.makeText(activity,result.optString("error"),Toast.LENGTH_LONG).show();}else{warningUntil=0;JSONObject home=result.optJSONObject("home");if(home!=null){snapshot=home.toString();update(home);}handler.removeCallbacks(repaint);reveal(()->callbacks.sceneApplied(id));}for(SceneTile t:scenes)t.paint();if(result.has("error"))handler.post(repaint);fetch();});}catch(Exception error){handler.post(()->{commandBusy=false;for(SceneTile t:scenes)t.paint();if(attached)Toast.makeText(activity,"Could not apply scene. Open House Control.",Toast.LENGTH_LONG).show();});}});
+    void addScene(String id,String name,String icon){SceneTile t=new SceneTile(id,name,icon);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(px(SCENE_W),px(SCENE_H));if(!scenes.isEmpty())lp.setMarginStart(px(SCENE_GAP));row.addView(t,lp);scenes.add(t);}
+    void runScene(String id,String name){if(commandBusy)return;if(current==null||!current.optBoolean("controlReady")){callbacks.open();return;}commandBusy=true;for(SceneTile t:scenes)t.paint();setStatus(L.f("Setting {0}…",L.t(name)),true);
+        final boolean demo=current.optBoolean("demo");worker.execute(()->{try{JSONObject result=transact(demo?4:2,id);handler.post(()->{if(!attached)return;commandBusy=false;if(result.has("error")){warningUntil=System.currentTimeMillis()+15000;setStatus("Some devices did not respond",false);Toast.makeText(activity,L.t(result.optString("error")),Toast.LENGTH_LONG).show();}else{warningUntil=0;JSONObject home=result.optJSONObject("home");if(home!=null){snapshot=home.toString();update(home);}handler.removeCallbacks(repaint);reveal(()->callbacks.sceneApplied(id));}for(SceneTile t:scenes)t.paint();if(result.has("error"))handler.post(repaint);fetch();});}catch(Exception error){handler.post(()->{commandBusy=false;for(SceneTile t:scenes)t.paint();if(attached)Toast.makeText(activity,L.t("Could not apply scene. Open House Control."),Toast.LENGTH_LONG).show();});}});
     }
     float tvX=.5f,tvY=.5f;
     /** Reads the model as a picture (with transparency). settled=true jumps light fades to their end first. */

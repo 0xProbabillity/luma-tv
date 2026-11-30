@@ -61,9 +61,9 @@ final class NowPlayingWidget extends Widget {
         title=text("",17,ink(0xFF),"sans-serif-medium");addView(title,pos(tw,22,TX,40));
         artist=text("",13,ink(0xB3),"sans-serif");addView(artist,pos(tw,17,TX,66));
         track=new View(context);track.setBackground(round(ink(0x26),1.5f));addView(track,pos(tw,3,TX,96));
-        fill=new View(context);fill.setBackground(round(ink(0xD9),1.5f));fill.setPivotX(0);addView(fill,pos(tw,3,TX,96));
+        fill=new View(context);fill.setBackground(round(ink(0xD9),1.5f));fill.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->v.setPivotX(L.rtl()?r-l:0));addView(fill,pos(tw,3,TX,96));
         elapsed=text("",10.5f,ink(0x80),"sans-serif");addView(elapsed,pos(60,13,TX,104));
-        remaining=text("",10.5f,ink(0x80),"sans-serif");remaining.setGravity(Gravity.RIGHT);addView(remaining,pos(60,13,w-PAD-60,104));
+        remaining=text("",10.5f,ink(0x80),"sans-serif");remaining.setGravity(Gravity.END);addView(remaining,pos(60,13,w-PAD-60,104));
         prev=button("previous",34,TX-4,CTRL_Y+4,0,()->{if(controller!=null)controller.getTransportControls().skipToPrevious();});
         play=button("play",42,TX+38,CTRL_Y,1,()->{if(Promo.on){Promo.toggle();render();return;}if(controller==null)return;if(playing())controller.getTransportControls().pause();else controller.getTransportControls().play();});
         next=button("next",34,TX+88,CTRL_Y+4,2,()->{if(controller!=null)controller.getTransportControls().skipToNext();});
@@ -127,13 +127,13 @@ final class NowPlayingWidget extends Widget {
         shortcuts.setVisibility(has?GONE:VISIBLE);
         if(has){
             MediaMetadata m=controller.getMetadata();String pkg=controller.getPackageName();
-            source.setText(appName(pkg).toUpperCase(Locale.ENGLISH));title.setText(titleOf(controller));
+            source.setText(L.v(appName(pkg).toUpperCase(Lang.locale())));title.setText(L.v(titleOf(controller)));
             CharSequence a=m.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);if(a==null)a=m.getText(MediaMetadata.METADATA_KEY_ARTIST);if(a==null)a=m.getText(MediaMetadata.METADATA_KEY_ALBUM);
             artist.setText(a==null?"":a);
             long actions=controller.getPlaybackState()==null?~0L:controller.getPlaybackState().getActions();
             prev.setAlpha((actions&PlaybackState.ACTION_SKIP_TO_PREVIOUS)!=0?1:.4f);next.setAlpha((actions&PlaybackState.ACTION_SKIP_TO_NEXT)!=0?1:.4f);
             playGlyph.kind(playing()?"pause":"play");
-            openPill.setText("Open "+appName(pkg));
+            openPill.setText(L.f("Open {0}",appName(pkg)));
             artwork(m);progress();
             handler.removeCallbacks(tick);if(active&&playing())handler.postDelayed(tick,1000);
         } else {
@@ -150,7 +150,7 @@ final class NowPlayingWidget extends Widget {
         shortcuts.setVisibility(GONE);prev.setAlpha(1);next.setAlpha(1);
         source.setText(Promo.SOURCE.toUpperCase(Locale.ENGLISH));title.setText(Promo.SONG);artist.setText(Promo.ARTIST);
         playGlyph.kind(Promo.playing?"pause":"play");
-        openPill.setText("Open "+Promo.SOURCE);
+        openPill.setText(L.f("Open {0}",Promo.SOURCE));
         if(!artKey.equals("promo:"+Promo.SONG)){artKey="promo:"+Promo.SONG;fade(Promo.artwork(px(ART)*2));}
         progress();
         handler.removeCallbacks(tick);if(active&&Promo.playing)handler.postDelayed(tick,1000);
@@ -164,10 +164,10 @@ final class NowPlayingWidget extends Widget {
         String key=String.join(",",apps);if(key.equals(shortcutKey))return;shortcutKey=key;
         boolean hadFocus=shortcuts.hasFocus();shortcuts.removeAllViews();
         for(int i=0;i<apps.size();i++){final String pkg=apps.get(i);
-            String[] hero=pkg.equals("@allow")?null:new String[]{"music:open:"+pkg,appName(pkg),"Open "+appName(pkg)+" and start something. It will show up here, with play, pause and skip."};
+            String[] hero=pkg.equals("@allow")?null:new String[]{"music:open:"+pkg,appName(pkg),L.f("Open {0} and start something. It will show up here, with play, pause and skip.",appName(pkg))};
             TextView p=pill(pkg.equals("@allow")?"Allow access":appName(pkg),i,hero,()->{
                 if(pkg.equals("@allow"))host.start(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));else host.launch(pkg);});
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,px(32));lp.rightMargin=px(8);lp.topMargin=px(1);shortcuts.addView(p,lp);}
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,px(32));lp.setMarginEnd(px(8));lp.topMargin=px(1);shortcuts.addView(p,lp);}
         if(hadFocus&&shortcuts.getChildCount()>0)shortcuts.getChildAt(0).requestFocus();
     }
     private void progress(){

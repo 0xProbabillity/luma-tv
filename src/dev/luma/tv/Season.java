@@ -58,12 +58,12 @@ final class Season {
         int kind = resolve(choice, zone);
         boolean january = kind == JANUARY;
         int month = now.get(Calendar.MONTH), day = now.get(Calendar.DAY_OF_MONTH);
-        if (month == Calendar.JANUARY && day == 1) return "Happy New Year";
-        if (month == Calendar.DECEMBER && day == 31) return "New Year's Eve";
-        if (january && month == Calendar.JANUARY && day == 6) return "Christmas Eve";
-        if (january && month == Calendar.JANUARY && day == 7) return "Merry Christmas";
-        if (kind == DECEMBER && month == Calendar.DECEMBER && day == 24) return "Christmas Eve";
-        if (kind == DECEMBER && month == Calendar.DECEMBER && day == 25) return "Merry Christmas";
+        if (month == Calendar.JANUARY && day == 1) return L.t("Happy New Year");
+        if (month == Calendar.DECEMBER && day == 31) return L.t("New Year's Eve");
+        if (january && month == Calendar.JANUARY && day == 6) return L.t("Christmas Eve");
+        if (january && month == Calendar.JANUARY && day == 7) return L.t("Merry Christmas");
+        if (kind == DECEMBER && month == Calendar.DECEMBER && day == 24) return L.t("Christmas Eve");
+        if (kind == DECEMBER && month == Calendar.DECEMBER && day == 25) return L.t("Merry Christmas");
         if (month == Calendar.JANUARY && day <= 7 && !january) return null;   // the holidays are on
 
         Calendar today = (Calendar) now.clone();
@@ -78,7 +78,7 @@ final class Season {
             christmas = false; target.add(Calendar.YEAR, 1); target.set(Calendar.MONTH, Calendar.JANUARY); target.set(Calendar.DAY_OF_MONTH, 1);
         }
         long days = Math.round((target.getTimeInMillis() - today.getTimeInMillis()) / 86400000.0);
-        return (days == 1 ? "1 day" : days + " days") + " until " + (christmas ? "Christmas" : "the New Year");
+        return christmas ? L.p(days, "1 day until Christmas", "{0} days until Christmas") : L.p(days, "1 day until the New Year", "{0} days until the New Year");
     }
 
     /** What the Celebrate row explains for a choice: two short lines at most, so today's line fits below. */

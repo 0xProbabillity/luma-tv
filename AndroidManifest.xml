@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.luma.tv" android:versionCode="34" android:versionName="2.7">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.luma.tv" android:versionCode="35" android:versionName="2.8">
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Home widgets (2.3): Up Next reads Android TV's Continue watching list; Control shows the connection. -->
     <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
@@ -9,6 +9,12 @@
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
     <!-- Phone remote (2.7): wakes the screen when the phone's power button is pressed while the TV sleeps. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Voice (2.8): the remote's microphone, through the TV's own speech recognizer, only while Luma listens. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Updates (2.8): Luma installs its own new versions from GitHub. On Android 12+ an update of itself needs no
+         prompt (UPDATE_PACKAGES_WITHOUT_USER_ACTION); older TVs show their own Install dialog. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-feature android:name="android.software.leanback" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -19,6 +25,9 @@
         <intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="vnd.android.cursor.item/channel" /></intent>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" /></intent>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <!-- Voice: the TV's speech recognizer, and the YouTube app's links. -->
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <package android:name="com.google.android.youtube.tv" />
     </queries>
     <application android:label="Luma TV" android:icon="@drawable/app_icon" android:banner="@drawable/app_banner" android:theme="@style/AppTheme" android:allowBackup="false" android:hardwareAccelerated="true" android:supportsRtl="true" android:usesCleartextTraffic="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="landscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize" android:windowSoftInputMode="adjustNothing" android:excludeFromRecents="true">
@@ -34,5 +43,7 @@
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/remote_control" />
         </service>
+        <!-- Android's installer reports back here (Installer.Result). -->
+        <receiver android:name=".Installer$Result" android:exported="false" />
     </application>
 </manifest>

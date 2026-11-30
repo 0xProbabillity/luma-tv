@@ -35,10 +35,11 @@ works on any Android TV.
   name and colour; OK switches to it and Home comes back) and *Control* (Wi-Fi, picture and sound,
   accessories, settings). Left and Right turn the pages; your apps stay underneath.
 - **Every app, one tab away.** *Apps* lists everything installed on the TV, hidden apps included.
-- **Light by day, dark at night.** The default wallpaper, *Silver*, is pale silver silk from sunrise to sunset and
-  graphite silk after dark, and the whole interface turns light or dark with it. Sunrise and sunset are worked out
+- **Light by day, dark at night.** The default wallpaper, *Rose Gold*, is pale rose silk from sunrise to sunset and
+  plum silk lit like a sunset after dark (*Silver* does the same in silver and graphite), and the whole interface
+  turns light or dark with it. Sunrise and sunset are worked out
   for your TV's time zone, with no location permission and no network.
-- **Living wallpapers.** Eight of them, from silver silk and a Norwegian fjord at dusk to the Milky Way. On the
+- **Living wallpapers.** Nine of them, from rose and silver silk and a Norwegian fjord at dusk to the Milky Way. On the
   fjord, clouds drift and the water moves very slowly, with real depth: the sky and the mountains travel at
   different speeds as you move. Everything pauses while an app is open.
 - **Christmas mode.** One switch in Settings dresses Home for the holidays: a holiday wallpaper, soft snow
@@ -83,6 +84,23 @@ works on any Android TV.
   round scene buttons and a live 3D model of your home floating on the wallpaper, and a scene can open an app as
   the lights go down (*Movie* starts Netflix). Without it, Home is just your greeting and favourites over the wallpaper, and Luma picks House
   Control up as soon as you install it.
+- **Updates itself.** Luma checks this repository's Releases every few hours (one small request, and none at all
+  when *Automatic updates* is off). A new version downloads in the background, is checked against the checksum
+  GitHub publishes and must carry the same signature as the Luma on your TV. Then, in Settings → *Updates*:
+  - *Automatic* installs it while the TV sleeps or an app is open, and Home shows *What's new* afterwards.
+  - *Notify only* puts a small *Update available* button in Home's corner; one press shows what's new and installs.
+  - *Off* never looks by itself; *Check for updates* still works.
+  - *Install without asking* uses the TV's USB debugging (the TV asks once) so updates install with no prompt in a
+    few seconds, and Android keeps the previous version: *Earlier versions* goes back to it, with your settings as
+    they were, and Luma won't install the version you left by itself again. Without it, Android TV 12 and newer
+    update Luma silently too; older TVs show their own *Install* dialog, after you allow Luma once in *Unknown
+    sources*.
+  - Updates come only from Releases signed with the project's key: a Luma you built yourself says so and keeps
+    running as it is.
+- **Report a problem.** Luma keeps a short journal of what it did and what went wrong, and a note of every crash.
+  Settings → *Report a problem* shows a code: scan it, say what happened, then download or copy the report, or open
+  an issue here with it attached. The report leaves out your name, places, keys, home-network addresses and anything
+  else you typed into Luma.
 - **Easy to leave.** Settings → *Home screen* hands Home back to your TV's own launcher, and
   `./luma.sh restore` undoes everything the installer changed.
 
@@ -125,7 +143,8 @@ Put the computer and the TV on the same network, then connect once (the TV asks 
 adb connect 192.168.1.50:5555   # your TV's address: Settings → Network
 ```
 
-Download `luma-tv.apk` from [Releases](../../releases) and install it, or build and install it yourself:
+Download `luma-tv.apk` from [Releases](../../releases) and install it (from 2.8 on, Luma then keeps itself up to
+date), or build and install it yourself:
 
 ```bash
 git clone https://github.com/0xProbabillity/luma-tv.git && cd luma-tv
@@ -197,7 +216,24 @@ every phone. Nothing goes through the internet. Its accessibility service, *Luma
 allow it: it moves the pointer, taps where you tap, types into the text field you select and presses Back and
 Home, and it reads only the text field in focus, only while a phone is connected. *Arrows and OK* (before
 Android 13) connects to the TV's own debugging port on `127.0.0.1` with a key kept in Luma's private storage, only
-while a phone is connected and for a minute after. Turning off USB debugging or Phone remote ends all of it. Day and night come from the TV's clock and time zone, not its location. It goes online for these things only: House Control TV on the TV itself (`127.0.0.1`), for the
+while a phone is connected and for a minute after. Turning off USB debugging or Phone remote ends all of it.
+
+Updates: every six hours Luma asks GitHub's API for this repository's list of releases (a conditional request that
+sends nothing about you or the TV beyond what any web request does), and downloads the APK of a newer release from
+GitHub. *Automatic updates → Off* stops these requests. *Install without asking* uses the same local debugging
+connection as *Arrows and OK*, only to copy the checked APK to the TV's shell folder and install it.
+
+Voice uses the microphone only while Luma is listening, after you press the remote's mic button or choose *Try voice*.
+Your words are recognized by the TV's own speech service (Google's, on Android TV) or by your phone, and Luma keeps
+nothing. While *Mic button* is set to Luma, the accessibility service closes Google Assistant's voice window as the
+mic button opens it, and Luma listens instead. *Mic button → Google Assistant* gives the button back. A YouTube command
+sends only the channel's name or the words to look for to YouTube's search, and reads that channel's public list of
+uploads. Then the YouTube app opens the video.
+*Claude* (off until you add a key) sends words Luma's own phrases don't cover to Anthropic's API, with your own API key,
+together with the names of the apps on the TV, and gets back one of the same commands. Keys are added in Settings or on
+the phone remote's Claude page; they stay in Luma's storage on the TV, and phones only ever see their last four
+characters. Luma counts what each key spends from the token counts in Anthropic's replies; your Anthropic console has
+the exact bill. Day and night come from the TV's clock and time zone, not its location. It goes online for these things only: House Control TV on the TV itself (`127.0.0.1`), for the
 3D preview, and only when House Control is installed (that web view refuses every other address); the weather,
 from [Open-Meteo](https://open-meteo.com) (no account or key; the request carries only the rounded coordinates of
 the city); the city itself, which Luma asks [GeoJS](https://www.geojs.io) (or [ipwho.is](https://ipwho.is) if it
@@ -209,6 +245,12 @@ watching list. Up Next reads that list on the TV. Now Playing needs notification
 media controls to notification listeners; Luma reads no notifications. The scene
 buttons talk to House Control over Android's Binder, and House Control only answers a Luma signed with the key it
 trusts. Luma never sees a password or token.
+
+*Report a problem* sends nothing by itself. While its code is on screen, and for a quarter of an hour at most, the
+TV serves the report to the phone that scanned it (a one-time key in the code, on its own port, 8660); closing the
+screen stops it. The report holds the TV model, Android and Luma versions, Luma's switches (never text you typed),
+its journal and recent crashes, with names, addresses and keys removed. `adb shell dumpsys activity
+dev.luma.tv/.MainActivity report` prints the same report on a computer.
 
 ## How it is built
 
@@ -235,6 +277,16 @@ animation tuned for small TV chips: on a 2 GB TV stick, moving around Home keeps
   composed around Home's layout (a quiet upper left for the greeting, a calm band under the apps). The prompts
   are in [`artwork/holiday-prompts.txt`](artwork/holiday-prompts.txt); the window areas where snow may fall are
   in `HOLIDAYS` in `MainActivity.java`.
+
+### Releases and updates
+
+Luma updates from this repository's Releases, so a release is what reaches every TV: tag it `vX.Y` (or `vX.Y.Z`),
+attach the APK as `luma-tv.apk`, signed with the release key, and bump `versionCode` in the manifest. Drafts and
+pre-releases are ignored, so a pre-release can be tried on your own TV first (`adb install -r`). The release
+notes are what the TV shows under *What's new*: Markdown is flattened, and a line starting with `Install:` is left
+out. For testing the updater, `LUMA_VERSION=2.9:36 bash build.sh` builds another version, and
+`adb shell setprop log.tag.luma.updates http://<computer>:8000` makes the TV read `releases.json` (the GitHub API's
+format) and the APKs from that address instead; only the TV's shell can set it.
 
 ## Support the project
 

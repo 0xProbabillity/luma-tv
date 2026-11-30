@@ -33,8 +33,8 @@ final class WeatherWidget extends Widget {
         city=text(city(),13,ink(0xE6),"sans-serif-medium");addView(city,pos(150,16,PAD+15,15));
         temp=text("—",44,ink(0xFF),"sans-serif-light");temp.setLetterSpacing(-.03f);addView(temp,pos(140,50,PAD-3,36));
         glyph=new Glyph(context).kind("partly").color(ink(0xF2));addView(glyph,pos(34,34,w-PAD-34,14));
-        condition=text("",12.5f,ink(0xD9),"sans-serif-medium");condition.setGravity(Gravity.RIGHT);addView(condition,pos(140,16,w-PAD-140,56));
-        range=text("",12,ink(0x99),"sans-serif");range.setGravity(Gravity.RIGHT);addView(range,pos(140,15,w-PAD-140,76));
+        condition=text("",12.5f,ink(0xD9),"sans-serif-medium");condition.setGravity(Gravity.END);addView(condition,pos(140,16,w-PAD-140,56));
+        range=text("",12,ink(0x99),"sans-serif");range.setGravity(Gravity.END);addView(range,pos(140,15,w-PAD-140,76));
         divider=new View(context);divider.setBackgroundColor(ink(0x1F));addView(divider,pos(w-PAD*2,1,PAD,103));
         slots=new LinearLayout(context);addView(slots,pos(w-PAD*2,62,PAD,SLOTS_Y));
         error=text("",12.5f,ink(0x99),"sans-serif");error.setGravity(Gravity.CENTER);error.setVisibility(GONE);addView(error,pos(w-PAD*2,16,PAD,134));
@@ -83,7 +83,7 @@ final class WeatherWidget extends Widget {
                     place.lat,place.lon,key.endsWith("F")?"&temperature_unit=fahrenheit":"");
                 result=new JSONObject(Places.get(url));
                 if(!result.has("current"))result=null;
-            }catch(Exception ignored){}
+            }catch(Exception e){Diag.warn("Weather","forecast failed: "+e.getClass().getSimpleName());} // not the message: it holds the location
             final JSONObject done=result;
             post(()->{loading=false;
                 if(place==null){showError("Set the TV's time zone to see the weather");return;}
@@ -110,8 +110,8 @@ final class WeatherWidget extends Widget {
             JSONObject now=data.getJSONObject("current"),day=data.getJSONObject("daily");
             int code=now.optInt("weather_code"),d=today(day.getJSONArray("time"));long hours=age()/3600000;
             temp.setText(deg(now.getDouble("temperature_2m")));glyph.kind(Glyph.weather(code,now.optInt("is_day",1)==1));
-            condition.setText(hours>=3?(hours<48?"Updated "+hours+" h ago":"Offline"):Glyph.weatherName(code));
-            range.setText("H:"+deg(day.getJSONArray("temperature_2m_max").getDouble(d))+"   L:"+deg(day.getJSONArray("temperature_2m_min").getDouble(d)));
+            condition.setText(hours>=3?(hours<48?L.p(hours,"Updated 1 h ago","Updated {0} h ago"):"Offline"):Glyph.weatherName(code));
+            range.setText(L.f("H:{0}   L:{1}",deg(day.getJSONArray("temperature_2m_max").getDouble(d)),deg(day.getJSONArray("temperature_2m_min").getDouble(d))));
             fillSlots(false);
         }catch(JSONException e){showError("Weather is unavailable right now");}
     }
@@ -122,7 +122,7 @@ final class WeatherWidget extends Widget {
             slots.removeAllViews();
             try{
                 JSONObject series=data.getJSONObject(daily?"daily":"hourly");JSONArray times=series.getJSONArray("time"),codes=series.getJSONArray("weather_code");
-                SimpleDateFormat in=new SimpleDateFormat("yyyy-MM-dd",Locale.US),dayName=new SimpleDateFormat("EEE",Locale.ENGLISH);
+                SimpleDateFormat in=new SimpleDateFormat("yyyy-MM-dd",Locale.US),dayName=new SimpleDateFormat("EEE",Lang.locale());
                 int first=daily?today(times):0;boolean fresh=age()<90*60000L;
                 for(int i=first;i<Math.min(first+5,times.length());i++){
                     LinearLayout col=new LinearLayout(getContext());col.setOrientation(LinearLayout.VERTICAL);col.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -143,10 +143,10 @@ final class WeatherWidget extends Widget {
         slots.animate().cancel();slots.animate().alpha(0).translationY(px(3)).setDuration(110).withEndAction(()->{build.run();slots.setTranslationY(-px(3));slots.animate().alpha(1).translationY(0).setDuration(300).setInterpolator(ease).start();}).start();
     }
     private void heroNow(){
-        if(data==null){host.hero("weather",city(),error.getVisibility()==VISIBLE?error.getText()+". OK tries again.":"Loading the forecast…");return;}
+        if(data==null){host.hero("weather",city(),error.getVisibility()==VISIBLE?L.f("{0}. OK tries again.",error.getText()):"Loading the forecast…");return;}
         try{JSONObject now=data.getJSONObject("current"),day=data.getJSONObject("daily");
             String title=city()+"  "+deg(now.getDouble("temperature_2m"));
-            String detail=Glyph.weatherName(now.optInt("weather_code"))+". High "+deg(day.getJSONArray("temperature_2m_max").getDouble(0))+", low "+deg(day.getJSONArray("temperature_2m_min").getDouble(0))+" · OK shows "+(daily?"the next hours":"the next days");
+            String detail=L.f(daily?"{0}. High {1}, low {2} · OK shows the next hours":"{0}. High {1}, low {2} · OK shows the next days",L.t(Glyph.weatherName(now.optInt("weather_code"))),deg(day.getJSONArray("temperature_2m_max").getDouble(0)),deg(day.getJSONArray("temperature_2m_min").getDouble(0)));
             host.hero("weather:"+daily,title,detail);
         }catch(JSONException ignored){}
     }
