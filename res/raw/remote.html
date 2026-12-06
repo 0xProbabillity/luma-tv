@@ -464,6 +464,8 @@ $('secureGo').addEventListener('click',()=>{
 const orb=$('orb'),orbDot=$('orbDot');
 const air={on:false,oUp:[0,.7,.7],oSeen:false,g:null,sign:1,bias:[0,0,0],still:0,cal:null,fx:0,fy:0,last:0,freeze:0,heard:false,lean:{x:0,y:0}};
 const RAD=Math.PI/180;
+// iPhone reports gravity pointing down, Android up (the orientation events settle it once they arrive).
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 function onOrient(e){if(e.beta==null)return;const b=e.beta*RAD,g=(e.gamma||0)*RAD;air.oUp=[-Math.cos(b)*Math.sin(g),Math.sin(b),Math.cos(b)*Math.cos(g)];air.oSeen=true}
 function onMotion(e){
   const r=e.rotationRate;if(!r||r.alpha==null)return;air.heard=true;
@@ -471,7 +473,10 @@ function onMotion(e){
   // The sensor's own sample interval (milliseconds in Chrome, seconds in older Safari) rather than when the page heard it.
   let dt=e.interval>0?(e.interval>1?e.interval/1000:e.interval):(air.last?(now-air.last)/1000:0);air.last=now;
   dt=Math.min(.05,Math.max(0,dt));if(!dt)return;
-  const raw=[r.beta||0,r.gamma||0,r.alpha||0]; // turn rates about the phone's x, y and z axes, in °/s
+  // Turn rates about the phone's x, y and z axes, in °/s. Chrome, Safari and Firefox all report the x axis as alpha,
+  // y as beta and z as gamma (the order the sensors give them), not the spec's alpha = z: reading them the spec's way
+  // swaps the axes, and tilting the phone moves the pointer sideways.
+  const raw=[r.alpha||0,r.beta||0,r.gamma||0];
   const w=[raw[0]-air.bias[0],raw[1]-air.bias[1],raw[2]-air.bias[2]];
   // Drift: what the gyroscope reads while the phone rests.
   const rest=Math.hypot(w[0],w[1],w[2])<1.6;
@@ -488,8 +493,15 @@ function onMotion(e){
       for(let i=0;i<3;i++)v[i]*=air.sign;
       if(!air.g)air.g=v;else for(let i=0;i<3;i++)air.g[i]+=(v[i]-air.g[i])*.35;
       const m=Math.hypot(air.g[0],air.g[1],air.g[2])||1;up=[air.g[0]/m,air.g[1]/m,air.g[2]/m]}}
-  const yaw=w[0]*up[0]+w[1]*up[1]+w[2]*up[2],pitch=w[0];
-  const dz=v=>Math.abs(v)<1.4?0:v-Math.sign(v)*1.4;
+  // The pointer follows where the phone aims: its top, or its back when it's held upright facing you (blended between
+  // 50° and 70° of tilt). Sideways is how fast that aim turns about the room's vertical, up and down how fast it
+  // rises, so a phone held rolled to one side still moves straight, and twisting it about its aim doesn't move it.
+  const wu=w[0]*up[0]+w[1]*up[1]+w[2]*up[2],t=Math.max(0,Math.min(1,(up[1]-.766)/.174)),back=t*t*(3-2*t);
+  let yaw=0,pitch=0;
+  if(back<1){const d=Math.max(.1,1-up[1]*up[1]);yaw+=(1-back)*(wu-w[1]*up[1])/d;pitch+=(1-back)*(w[0]*up[2]-w[2]*up[0])/Math.sqrt(d)}
+  if(back>0){const d=Math.max(.1,1-up[2]*up[2]);yaw+=back*(wu-w[2]*up[2])/d;pitch+=back*(w[0]*up[1]-w[1]*up[0])/Math.sqrt(d)}
+  // Hand tremor (a degree or two a second) fades out smoothly; deliberate turns pass at full speed.
+  const dz=v=>v*v*v/(v*v+2.2);
   air.fx=.45*air.fx+.55*dz(yaw);air.fy=.45*air.fy+.55*dz(pitch);
   air.lean.x=air.lean.x*.86+Math.max(-1,Math.min(1,-air.fx/90))*.14;air.lean.y=air.lean.y*.86+Math.max(-1,Math.min(1,-air.fy/90))*.14;
   if(now<air.freeze)return;
@@ -504,7 +516,7 @@ function airCenter(){send('z');tick(true);air.fx=air.fy=0;air.freeze=performance
   const c=$('airCenter');c.classList.remove('done');void c.offsetWidth;c.classList.add('done')}
 function drawOrb(){if(!air.on)return;const R=orb.clientWidth*.32;orbDot.style.transform=`translate(${(air.lean.x*R).toFixed(1)}px,${(air.lean.y*R).toFixed(1)}px)`;orb.classList.toggle('idle',Math.abs(air.fx)+Math.abs(air.fy)<1);requestAnimationFrame(drawOrb)}
 function listen(){window.addEventListener('devicemotion',onMotion);window.addEventListener('deviceorientation',onOrient);
-  air.on=true;air.last=0;air.heard=false;pad.classList.remove('needstart');requestAnimationFrame(drawOrb);
+  air.on=true;air.sign=IOS?-1:1;air.oSeen=false;air.last=0;air.heard=false;pad.classList.remove('needstart');requestAnimationFrame(drawOrb);
   send('d');setTimeout(()=>send('u'),400);
   setTimeout(()=>{if(air.on&&!air.heard)say('This phone isn\u2019t sharing its motion sensors.')},1500)}
 function airStart(user){
