@@ -655,5 +655,9 @@
  "What your apps recommend will appear here.": "您的应用推荐的内容会显示在这里。",
  "Next row": "下一行",
  "Live in {0}": "在 {0} 中直播",
- "Live streams, shows and music that your apps recommend on the home screen.": "您的应用在主屏幕上推荐的直播、节目和音乐。"
+ "Live streams, shows and music that your apps recommend on the home screen.": "您的应用在主屏幕上推荐的直播、节目和音乐。",
+ "OK turns it on or off. Right chooses its rows.": "按 OK 开启或关闭，按右键选择行。",
+ "OK turns a row on or off. Hold OK to move it.": "按 OK 开启或关闭一行，长按 OK 可移动。",
+ "Your apps have not shared any rows yet.": "您的应用还没有分享任何行。",
+ "Allow access on the From Your Apps widget first.": "请先在“来自您的应用”小组件上允许访问。"
 }

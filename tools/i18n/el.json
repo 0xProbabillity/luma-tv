@@ -672,5 +672,9 @@
  "What your apps recommend will appear here.": "Εδώ θα εμφανίζονται οι προτάσεις των εφαρμογών σας.",
  "Next row": "Επόμενη σειρά",
  "Live in {0}": "Ζωντανά στο {0}",
- "Live streams, shows and music that your apps recommend on the home screen.": "Ζωντανές μεταδόσεις, σειρές και μουσική που προτείνουν οι εφαρμογές σας στην αρχική οθόνη."
+ "Live streams, shows and music that your apps recommend on the home screen.": "Ζωντανές μεταδόσεις, σειρές και μουσική που προτείνουν οι εφαρμογές σας στην αρχική οθόνη.",
+ "OK turns it on or off. Right chooses its rows.": "Το OK το ενεργοποιεί. Δεξιά επιλέγετε σειρές.",
+ "OK turns a row on or off. Hold OK to move it.": "Το OK ενεργοποιεί μια σειρά. Κρατήστε το OK για μετακίνηση.",
+ "Your apps have not shared any rows yet.": "Οι εφαρμογές σας δεν έχουν μοιραστεί ακόμα σειρές.",
+ "Allow access on the From Your Apps widget first.": "Δώστε πρώτα πρόσβαση στο widget Από τις εφαρμογές σας."
 }

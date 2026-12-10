@@ -1853,53 +1853,85 @@ public final class MainActivity extends Activity {
             Places.pin(prefs,p);keyboard(false);closeOverlay(false);showPage("settings",false);controlsFocus(locationRow);
         }
     }
-    private void widgetEditor(){new WidgetEditor();}
-    /** Settings → Home widgets. OK turns a widget on or off; Hold OK picks it up, Up and Down move it, OK or Back
-     *  puts it down. On the right, miniature pages show how the widgets fill Home, updated with every change. */
-    private final class WidgetEditor {
-        final ArrayList<String> order=WidgetBoard.order(prefs);
-        final HashSet<String> off=new HashSet<>();
+    private void widgetEditor(){new WidgetEditor().open(null);}
+    /** A list to turn on and order: OK turns an item on or off; Hold OK picks it up, Up and Down move it, OK or Back
+     *  puts it down. An item with settings of its own shows a chevron, and Right opens them. Home widgets and the
+     *  rows of From Your Apps are both one. The list scrolls past MAX_ROWS. */
+    private abstract class OrderEditor {
+        static final int MAX_ROWS=6;
+        final ArrayList<String> order;
+        final HashSet<String> off;
         final HashMap<String,Runnable> paints=new HashMap<>();
         final LinearLayout list=new LinearLayout(MainActivity.this);
-        final FrameLayout pages=new FrameLayout(MainActivity.this);
-        final TextView hint;
+        TextView hint;FrameLayout panel;
         String moving;boolean ignoreUp;
-        WidgetEditor(){
-            for(String id:prefs.getString("widget_off","").split(","))if(!id.isEmpty())off.add(id);
+        OrderEditor(ArrayList<String> order,Set<String> off){this.order=order;this.off=new HashSet<>(off);}
+        abstract String heading();
+        abstract String title(String id);
+        abstract String about(String id);
+        abstract String glyph(String id);
+        abstract void save();
+        boolean available(String id){return true;}
+        /** Opens the item's own settings (Right on its row), or null when it has none. */
+        Runnable details(String id){return null;}
+        String hint(String id){return details(id)!=null?"OK turns it on or off. Right chooses its rows.":"OK turns a widget on or off. Hold OK to move it.";}
+        /** Called when Back closes the editor. */
+        abstract void back();
+        /** The order or a switch changed (the widget editor redraws its miniature pages). */
+        void changed(){}
+        /** Room on the panel's right for more (the miniature pages); 0 for none. */
+        float side(){return 0;}
+        void decorate(FrameLayout panel){}
+        String empty(){return "";}
+
+        void open(String focus){
             FrameLayout o=openOverlay(0xB3000000);
-            overlayCancel=()->root.post(()->{showPage("settings",false);controlsFocus(widgetsRow);});
-            FrameLayout panel=new FrameLayout(MainActivity.this);panel.setBackground(shape(0xF51C1C1E,26));panel.setElevation(px(24));panel.setClipChildren(false);
-            float h=Math.max(440,98+order.size()*61+20); // grows with the number of widgets
-            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(760),px(h));lp.gravity=Gravity.CENTER;o.addView(panel,lp);
-            panel.addView(text("Home widgets",24,Color.WHITE,"sans-serif-medium"),pos(420,32,28,26));
-            hint=text("",13,0xB3FFFFFF,"sans-serif");hint.setSingleLine(true);panel.addView(hint,pos(420,18,29,64));setHint();
-            list.setOrientation(LinearLayout.VERTICAL);list.setClipChildren(false);list.setClipToPadding(false);list.setPadding(px(8),0,px(8),0);
-            panel.addView(list,pos(436,order.size()*61,20,98));
-            pages.setClipChildren(false);panel.addView(pages,pos(262,370,472,34));
+            overlayCancel=()->root.post(this::back);
+            panel=new FrameLayout(MainActivity.this);panel.setBackground(shape(0xF51C1C1E,26));panel.setElevation(px(24));panel.setClipChildren(false);
+            int shown=Math.max(1,Math.min(MAX_ROWS,order.size()));
+            float h=Math.max(side()>0?440:200,98+shown*61+20),w=476+side(); // grows with the items, up to MAX_ROWS
+            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(w),px(h));lp.gravity=Gravity.CENTER;o.addView(panel,lp);
+            panel.addView(text(heading(),24,Color.WHITE,"sans-serif-medium"),pos(420,32,28,26));
+            hint=text("",13,0xB3FFFFFF,"sans-serif");hint.setSingleLine(true);hint.setEllipsize(android.text.TextUtils.TruncateAt.END);panel.addView(hint,pos(420,18,29,64));
+            list.setOrientation(LinearLayout.VERTICAL);list.setClipChildren(false);list.setClipToPadding(false);list.setPadding(px(10),px(6),px(10),px(6));
+            ScrollView scroll=new ScrollView(MainActivity.this);scroll.setVerticalScrollBarEnabled(false);scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            // The list scrolls under the heading, so it is clipped, by its outline: the panel lets its children draw
+            // past their bounds (a lifted row's shadow), which would otherwise show the rows scrolled out of view.
+            // The list's padding leaves room for a lifted row.
+            scroll.setOutlineProvider(android.view.ViewOutlineProvider.BOUNDS);scroll.setClipToOutline(true);
+            scroll.setVerticalFadingEdgeEnabled(true);scroll.setFadingEdgeLength(px(18));
+            scroll.addView(list,new FrameLayout.LayoutParams(-1,-2));
+            panel.addView(scroll,pos(440,shown*61+12,18,92));
             for(String id:order)list.addView(row(id),rowParams());
-            drawPages();
+            if(order.isEmpty()){TextView t=text(empty(),13,0x99FFFFFF,"sans-serif");t.setSingleLine(false);panel.addView(t,pos(420,40,29,104));}
+            decorate(panel);
+            setHint(focus==null&&!order.isEmpty()?order.get(0):focus);
             if(motion()){panel.setScaleX(.96f);panel.setScaleY(.96f);panel.animate().scaleX(1).scaleY(1).setDuration(360).setInterpolator(spring).start();}
-            root.post(()->list.getChildAt(0).requestFocus());
+            int at=Math.max(0,focus==null?0:order.indexOf(focus));
+            root.post(()->{if(list.getChildCount()>at)list.getChildAt(at).requestFocus();});
         }
         LinearLayout.LayoutParams rowParams(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,px(54));p.bottomMargin=px(7);return p;}
-        final boolean inputs=!InputsWidget.list(MainActivity.this).isEmpty();
-        boolean available(String id){return id.equals("house")?house:id.equals("inputs")?inputs:true;}
-        void setHint(){hint.setText(moving!=null?"Up and Down move it. OK puts it down.":"OK turns a widget on or off. Hold OK to move it.");}
+        void setHint(String id){hint.setText(moving!=null?"Up and Down move it. OK puts it down.":id==null?"":hint(id));}
         GradientDrawable oval(int color){GradientDrawable d=new GradientDrawable();d.setShape(GradientDrawable.OVAL);d.setColor(color);return d;}
         View row(String id){
             FrameLayout row=new FrameLayout(MainActivity.this);row.setFocusable(true);row.setFocusableInTouchMode(true);row.setSoundEffectsEnabled(false);row.setClipChildren(false);
-            row.setContentDescription(L.t(WidgetBoard.title(id)));
+            row.setContentDescription(L.t(title(id)));
+            boolean more=details(id)!=null;
             View disc=new View(MainActivity.this);row.addView(disc,pos(32,32,12,11));
-            Glyph glyph=new Glyph(MainActivity.this).kind(WidgetBoard.glyph(id));row.addView(glyph,pos(18,18,19,18));
-            TextView name=text(WidgetBoard.title(id),15,Color.WHITE,"sans-serif-medium");row.addView(name,pos(280,19,56,9));
-            TextView about=text(available(id)?WidgetBoard.about(id):id.equals("inputs")?"Only on TVs: a TV stick has no HDMI inputs.":"Install House Control TV to add your home.",11.5f,0x99FFFFFF,"sans-serif");
-            about.setSingleLine(true);about.setEllipsize(android.text.TextUtils.TruncateAt.END);row.addView(about,pos(288,15,56,31));
+            Glyph glyph=new Glyph(MainActivity.this).kind(glyph(id));row.addView(glyph,pos(18,18,19,18));
+            String said=about(id);   // without a second line the name sits in the middle of the row
+            TextView name=text(title(id),15,Color.WHITE,"sans-serif-medium");row.addView(name,pos(more?262:280,19,56,said.isEmpty()?17.5f:9));
+            TextView about=text(said,11.5f,0x99FFFFFF,"sans-serif");
+            about.setSingleLine(true);about.setEllipsize(android.text.TextUtils.TruncateAt.END);row.addView(about,pos(more?262:288,15,56,31));
+            TextView chevron=more?text(L.rtl()?"‹":"›",22,0x99FFFFFF,"sans-serif-medium"):null;
+            if(chevron!=null){chevron.setGravity(Gravity.CENTER);row.addView(chevron,pos(20,26,334,12));}
             View track=new View(MainActivity.this),knob=new View(MainActivity.this);row.addView(track,pos(40,24,368,15));row.addView(knob,pos(20,20,370,17));
             TextView grip=text("≡",22,0xFF111827,"sans-serif-medium");grip.setGravity(Gravity.CENTER);grip.setAlpha(0);row.addView(grip,pos(40,24,368,13));
             Runnable paint=()->{
                 boolean f=row.hasFocus(),m=id.equals(moving),lit=f||m,on=!off.contains(id)&&available(id);
                 row.setBackground(shape(lit?0xFAFFFFFF:0x14FFFFFF,14));
                 name.setTextColor(lit?0xFF111827:Color.WHITE);about.setTextColor(lit?0xFF5B6472:0x99FFFFFF);
+                if(chevron!=null){chevron.setTextColor(lit?0xFF5B6472:0x99FFFFFF);chevron.setAlpha(m?0:1);}
                 disc.setBackground(oval(on?0xFF0A84FF:lit?0x1A000000:0x26FFFFFF));glyph.color(on?Color.WHITE:lit?0xFF111827:0xCCFFFFFF);
                 track.setBackground(shape(on?0xFF34C759:lit?0x2E111827:0x33FFFFFF,12));knob.setBackground(shape(Color.WHITE,10));knob.setElevation(px(1.5f));
                 float x=on?px(L.rtl()?-16:16):0;knob.animate().cancel();if(motion())knob.animate().translationX(x).setDuration(260).setInterpolator(spring).start();else knob.setTranslationX(x);
@@ -1907,17 +1939,22 @@ public final class MainActivity extends Activity {
                 row.setAlpha(available(id)?1:.5f);
             };
             paints.put(id,paint);paint.run();
-            row.setOnFocusChangeListener((v,f)->{paint.run();lift(row,f);if(f)navigationSound(list.indexOfChild(row));});
+            row.setOnFocusChangeListener((v,f)->{paint.run();lift(row,f);if(f){setHint(id);navigationSound(list.indexOfChild(row));}});
             row.setOnClickListener(v->{
                 if(moving!=null)return;sound();
                 if(!available(id)){row.animate().cancel();row.setTranslationX(0);if(motion())row.animate().translationX(px(6)).setDuration(70).withEndAction(()->row.animate().translationX(0).setDuration(320).setInterpolator(new OvershootInterpolator(3f)).start()).start();return;}
-                if(!off.remove(id))off.add(id);save();paint.run();drawPages();
+                if(!off.remove(id))off.add(id);save();paint.run();changed();
             });
-            row.setOnLongClickListener(v->{sound();moving=id;ignoreUp=true;setHint();paint.run();lift(row,true);return true;});
+            row.setOnLongClickListener(v->{sound();moving=id;ignoreUp=true;setHint(id);paint.run();lift(row,true);return true;});
             row.setOnKeyListener((v,key,e)->{
-                if(!id.equals(moving))return false;
                 boolean down=e.getAction()==KeyEvent.ACTION_DOWN;
-                if(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_BACK){if(!down){if(ignoreUp&&key!=KeyEvent.KEYCODE_BACK)ignoreUp=false;else drop(row);}return true;}
+                if(!id.equals(moving)){
+                    // Right (Left in a right-to-left language) opens the item's own settings.
+                    Runnable open=details(id);
+                    if(open!=null&&available(id)&&key==(L.rtl()?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT)){if(down&&e.getRepeatCount()==0){sound();open.run();}return true;}
+                    return false;
+                }
+                if(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_BACK){if(!down){if(ignoreUp&&key!=KeyEvent.KEYCODE_BACK)ignoreUp=false;else drop(row,id);}return true;}
                 if(key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN){if(down)move(row,id,key==KeyEvent.KEYCODE_DPAD_UP?-1:1);return true;}
                 return key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT;
             });
@@ -1937,10 +1974,29 @@ public final class MainActivity extends Activity {
             for(View v:new View[]{row,other}){float from=v==row?rowTop-otherTop:otherTop-rowTop;v.animate().cancel();v.setTranslationY(from);
                 if(motion())v.animate().translationY(0).setDuration(300).setInterpolator(ease).start();else v.setTranslationY(0);}
             row.animate().scaleX(1.045f).scaleY(1.045f).setDuration(300).start();
-            navigationSound(j);save();drawPages();
+            // In a scrolling list the moved row is kept in view.
+            row.post(()->row.requestRectangleOnScreen(new android.graphics.Rect(0,0,row.getWidth(),row.getHeight())));
+            navigationSound(j);save();changed();
         }
-        void drop(View row){moving=null;sound();setHint();for(Runnable r:paints.values())r.run();lift(row,true);save();}
+        void drop(View row,String id){moving=null;sound();setHint(id);for(Runnable r:paints.values())r.run();lift(row,true);save();}
+    }
+    /** Settings → Home widgets. On the right, miniature pages show how the widgets fill Home, updated with every
+     *  change. From Your Apps has its own list of rows (Right on it). */
+    private final class WidgetEditor extends OrderEditor {
+        final boolean inputs=!InputsWidget.list(MainActivity.this).isEmpty();
+        final FrameLayout pages=new FrameLayout(MainActivity.this);
+        WidgetEditor(){super(WidgetBoard.order(prefs),offWidgets());}
+        String heading(){return "Home widgets";}
+        String title(String id){return WidgetBoard.title(id);}
+        String about(String id){return available(id)?WidgetBoard.about(id):id.equals("inputs")?"Only on TVs: a TV stick has no HDMI inputs.":"Install House Control TV to add your home.";}
+        String glyph(String id){return WidgetBoard.glyph(id);}
+        @Override boolean available(String id){return id.equals("house")?house:id.equals("inputs")?inputs:true;}
+        @Override Runnable details(String id){return id.equals("channels")?()->new RowsEditor().open(null):null;}
         void save(){WidgetBoard.save(prefs,order,off);}
+        void back(){showPage("settings",false);controlsFocus(widgetsRow);}
+        @Override void changed(){drawPages();}
+        @Override float side(){return 284;}
+        @Override void decorate(FrameLayout panel){pages.setClipChildren(false);panel.addView(pages,pos(262,370,472,34));drawPages();}
         /** Miniature Home pages: the greeting, the widgets of each page, and the apps that stay underneath. */
         void drawPages(){
             pages.removeAllViews();
@@ -1970,6 +2026,26 @@ public final class MainActivity extends Activity {
             }
         }
     }
+    private HashSet<String> offWidgets(){HashSet<String> off=new HashSet<>();for(String id:prefs.getString("widget_off","").split(","))if(!id.isEmpty())off.add(id);return off;}
+    /** Settings → Home widgets → From Your Apps: which apps' rows the widget shows, and in what order. Back returns
+     *  to Home widgets. */
+    private final class RowsEditor extends OrderEditor {
+        final HashMap<String,ChannelsWidget.Row> rows=new HashMap<>();
+        RowsEditor(){this(ChannelsWidget.rows(MainActivity.this,appIndex::get,prefs,true));}
+        private RowsEditor(ArrayList<ChannelsWidget.Row> all){super(keys(all),ChannelsWidget.off(prefs));for(ChannelsWidget.Row r:all)rows.put(ChannelsWidget.key(r),r);}
+        String heading(){return "From Your Apps";}
+        String title(String id){return rows.get(id).app;}
+        /** The row's own name, unless it only repeats the app's ("Netflix" in Netflix). */
+        String about(String id){ChannelsWidget.Row r=rows.get(id);return r.name.isEmpty()||r.name.equalsIgnoreCase(r.app)?"":r.name;}
+        String glyph(String id){return "play";}
+        @Override
+        String hint(String id){return "OK turns a row on or off. Hold OK to move it.";}
+        @Override
+        String empty(){return CardsWidget.listings(MainActivity.this)?"Your apps have not shared any rows yet.":"Allow access on the From Your Apps widget first.";}
+        void save(){ChannelsWidget.save(prefs,order,off);}
+        void back(){new WidgetEditor().open("channels");}
+    }
+    private static ArrayList<String> keys(ArrayList<ChannelsWidget.Row> rows){ArrayList<String> k=new ArrayList<>();for(ChannelsWidget.Row r:rows)k.add(ChannelsWidget.key(r));return k;}
     @SuppressWarnings("unchecked") private void controlsFocus(int i) { root.post(()-> { Object tag=content.getTag(); if(tag instanceof ArrayList) ((ArrayList<View>)tag).get(i).requestFocus(); }); }
     private void chooseHomeLayout(int settingsRow){
         menu("Home layout",homeLayouts(),homeLayout(),index->{

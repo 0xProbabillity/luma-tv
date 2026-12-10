@@ -740,5 +740,9 @@
  "What your apps recommend will appear here.": "ستظهر هنا اقتراحات تطبيقاتك.",
  "Next row": "الصف التالي",
  "Live in {0}": "مباشر في {0}",
- "Live streams, shows and music that your apps recommend on the home screen.": "البث المباشر والعروض والموسيقى التي تقترحها تطبيقاتك على الشاشة الرئيسية."
+ "Live streams, shows and music that your apps recommend on the home screen.": "البث المباشر والعروض والموسيقى التي تقترحها تطبيقاتك على الشاشة الرئيسية.",
+ "OK turns it on or off. Right chooses its rows.": "اضغط OK للتفعيل أو الإيقاف. اليسار لاختيار الصفوف.",
+ "OK turns a row on or off. Hold OK to move it.": "اضغط OK لتفعيل صف أو إيقافه. اضغط مع الاستمرار على OK لنقله.",
+ "Your apps have not shared any rows yet.": "لم تشارك تطبيقاتك أي صفوف بعد.",
+ "Allow access on the From Your Apps widget first.": "اسمح بالوصول أولًا في أداة من تطبيقاتك."
 }

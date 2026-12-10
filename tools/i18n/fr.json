@@ -672,5 +672,9 @@
  "What your apps recommend will appear here.": "Les recommandations de vos applis s’afficheront ici.",
  "Next row": "Rangée suivante",
  "Live in {0}": "En direct sur {0}",
- "Live streams, shows and music that your apps recommend on the home screen.": "Directs, programmes et musique que vos applis recommandent sur l’écran d’accueil."
+ "Live streams, shows and music that your apps recommend on the home screen.": "Directs, programmes et musique que vos applis recommandent sur l’écran d’accueil.",
+ "OK turns it on or off. Right chooses its rows.": "OK l’active ou le désactive. Droite choisit ses rangées.",
+ "OK turns a row on or off. Hold OK to move it.": "OK active ou désactive une rangée. Maintenez OK pour la déplacer.",
+ "Your apps have not shared any rows yet.": "Vos applis n’ont encore partagé aucune rangée.",
+ "Allow access on the From Your Apps widget first.": "Autorisez d’abord l’accès sur le widget De vos applis."
 }

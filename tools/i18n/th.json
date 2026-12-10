@@ -655,5 +655,9 @@
  "What your apps recommend will appear here.": "สิ่งที่แอปของคุณแนะนำจะแสดงที่นี่",
  "Next row": "แถวถัดไป",
  "Live in {0}": "สดใน {0}",
- "Live streams, shows and music that your apps recommend on the home screen.": "ไลฟ์สด รายการ และเพลงที่แอปของคุณแนะนำบนหน้าจอหลัก"
+ "Live streams, shows and music that your apps recommend on the home screen.": "ไลฟ์สด รายการ และเพลงที่แอปของคุณแนะนำบนหน้าจอหลัก",
+ "OK turns it on or off. Right chooses its rows.": "กด OK เพื่อเปิดหรือปิด กดขวาเพื่อเลือกแถว",
+ "OK turns a row on or off. Hold OK to move it.": "กด OK เพื่อเปิดหรือปิดแถว กด OK ค้างไว้เพื่อย้าย",
+ "Your apps have not shared any rows yet.": "แอปของคุณยังไม่ได้แชร์แถวใดๆ",
+ "Allow access on the From Your Apps widget first.": "อนุญาตการเข้าถึงในวิดเจ็ตจากแอปของคุณก่อน"
 }

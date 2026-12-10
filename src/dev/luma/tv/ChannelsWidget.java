@@ -80,20 +80,39 @@ final class ChannelsWidget extends CardsWidget {
     }
     static String key(Row row){return row.pkg+"/"+row.name;}
 
-    /** The apps' rows (preview channels that are on), then the programmes of the chosen one, in the app's order. */
-    private Result load(Context context,String wanted){
-        Result r=new Result();
-        if(!tvProvider(context))return r;
-        if(!listings(context)){r.items.add(allowItem());return r;}
+    /** The apps' rows (preview channels that are on), in the order chosen in Settings: rows not placed there yet
+     *  follow in the order the apps added them. With all=false the rows turned off there are left out. */
+    static ArrayList<Row> rows(Context context,java.util.function.Function<String,MainActivity.App> apps,SharedPreferences prefs,boolean all){
+        ArrayList<Row> rows=new ArrayList<>();
+        if(!tvProvider(context)||!listings(context))return rows;
         try(Cursor c=context.getContentResolver().query(CHANNELS,new String[]{"_id","package_name","display_name","type","browsable"},null,null,null)){
             while(c!=null&&c.moveToNext()){
                 if(!"TYPE_PREVIEW".equals(c.getString(3))||!c.isNull(4)&&c.getInt(4)==0)continue;
                 String pkg=c.getString(1);if(pkg==null||SKIP.contains(pkg))continue;
-                MainActivity.App a=host.app(pkg);if(a==null)continue;
-                Row row=new Row();row.id=c.getLong(0);row.pkg=pkg;row.name=c.getString(2)==null?"":c.getString(2);row.app=a.label;r.rows.add(row);
+                MainActivity.App a=apps.apply(pkg);if(a==null)continue;
+                Row row=new Row();row.id=c.getLong(0);row.pkg=pkg;row.name=c.getString(2)==null?"":c.getString(2);row.app=a.label;rows.add(row);
             }
         }catch(RuntimeException ignored){/* the provider can refuse a query: no rows */}
-        Collections.sort(r.rows,(a,b)->Long.compare(a.id,b.id));
+        List<String> placed=Arrays.asList(prefs.getString(ORDER,"").split("\n"));
+        Collections.sort(rows,(a,b)->{
+            int i=placed.indexOf(key(a)),j=placed.indexOf(key(b));
+            if(i>=0||j>=0)return i<0?1:j<0?-1:Integer.compare(i,j);
+            return Long.compare(a.id,b.id);
+        });
+        if(!all){Set<String> off=off(prefs);rows.removeIf(r->off.contains(key(r)));}
+        return rows;
+    }
+    /** Preferences: the rows' order and the rows turned off, by key, one per line (an app's row name may hold a comma). */
+    static final String ORDER="channels_order",OFF="channels_off";
+    static Set<String> off(SharedPreferences prefs){HashSet<String> off=new HashSet<>();for(String k:prefs.getString(OFF,"").split("\n"))if(!k.isEmpty())off.add(k);return off;}
+    static void save(SharedPreferences prefs,List<String> order,Set<String> off){prefs.edit().putString(ORDER,String.join("\n",order)).putString(OFF,String.join("\n",off)).apply();}
+
+    /** The rows that are on, then the programmes of the chosen one. */
+    private Result load(Context context,String wanted){
+        Result r=new Result();
+        if(!tvProvider(context))return r;
+        if(!listings(context)){r.items.add(allowItem());return r;}
+        r.rows=rows(context,host::app,host.prefs(),false);
         for(int i=0;i<r.rows.size();i++)if(key(r.rows.get(i)).equals(wanted))r.pick=i;
         // An empty row (an app that has not filled it yet) is passed over for the next one that has programmes.
         for(int n=0;n<r.rows.size();n++){

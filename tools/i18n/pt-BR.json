@@ -672,5 +672,9 @@
  "What your apps recommend will appear here.": "O que seus apps recomendam vai aparecer aqui.",
  "Next row": "Próxima fileira",
  "Live in {0}": "Ao vivo via {0}",
- "Live streams, shows and music that your apps recommend on the home screen.": "Transmissões ao vivo, programas e músicas que seus apps recomendam na tela inicial."
+ "Live streams, shows and music that your apps recommend on the home screen.": "Transmissões ao vivo, programas e músicas que seus apps recomendam na tela inicial.",
+ "OK turns it on or off. Right chooses its rows.": "OK liga ou desliga. Direita escolhe as fileiras.",
+ "OK turns a row on or off. Hold OK to move it.": "OK liga ou desliga uma fileira. Mantenha OK pressionado para movê-la.",
+ "Your apps have not shared any rows yet.": "Seus apps ainda não compartilharam nenhuma fileira.",
+ "Allow access on the From Your Apps widget first.": "Primeiro permita o acesso no widget Dos seus apps."
 }

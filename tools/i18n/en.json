@@ -29,6 +29,7 @@
   "where": [
    "ChannelsWidget.java:35",
    "ChannelsWidget.java:61",
+   "MainActivity.java:2036",
    "WidgetBoard.java:36"
   ],
   "code": "super(context,host,\"channels\",\"From Your Apps\",\"What your apps recommend will appear here.\");"
@@ -49,13 +50,13 @@
  },
  "Live in {0}": {
   "where": [
-   "ChannelsWidget.java:122"
+   "ChannelsWidget.java:141"
   ],
   "code": "i.detail=UpNextWidget.join(said,i.live?L.f(\"Live in {0}\",row.app):L.f(\"in {0}\",row.app));"
  },
  "in {0}": {
   "where": [
-   "ChannelsWidget.java:122",
+   "ChannelsWidget.java:141",
    "UpNextWidget.java:35",
    "UpNextWidget.java:73"
   ],
@@ -1757,7 +1758,7 @@
   "where": [
    "MainActivity.java:1664",
    "MainActivity.java:1665",
-   "MainActivity.java:1975"
+   "MainActivity.java:2051"
   ],
   "code": "controls.add(option(list,\"Home layout\",()->homeLayouts()[homeLayout()],null,()->chooseHomeLayout(layoutRow),"
  },
@@ -1771,7 +1772,7 @@
   "where": [
    "MainActivity.java:1667",
    "MainActivity.java:1669",
-   "MainActivity.java:1874"
+   "MainActivity.java:1989"
   ],
   "code": "controls.add(option(list,\"Home widgets\",this::widgetSummary,null,this::widgetEditor,"
  },
@@ -2237,279 +2238,303 @@
   ],
   "code": "status=done==null?\"Can't search right now. Check the connection.\":done.isEmpty()?L.f(\"No cities called “{0}”\",q):null;"
  },
- "Up and Down move it. OK puts it down.": {
+ "OK turns it on or off. Right chooses its rows.": {
   "where": [
-   "MainActivity.java:1887"
+   "MainActivity.java:1877"
   ],
-  "code": "void setHint(){hint.setText(moving!=null?\"Up and Down move it. OK puts it down.\":\"OK turns a widget on or off. Hold OK to move it.\");}"
+  "code": "String hint(String id){return details(id)!=null?\"OK turns it on or off. Right chooses its rows.\":\"OK turns a widget on or off. Hold OK to move it.\";}"
  },
  "OK turns a widget on or off. Hold OK to move it.": {
   "where": [
-   "MainActivity.java:1887"
+   "MainActivity.java:1877"
   ],
-  "code": "void setHint(){hint.setText(moving!=null?\"Up and Down move it. OK puts it down.\":\"OK turns a widget on or off. Hold OK to move it.\");}"
+  "code": "String hint(String id){return details(id)!=null?\"OK turns it on or off. Right chooses its rows.\":\"OK turns a widget on or off. Hold OK to move it.\";}"
+ },
+ "Up and Down move it. OK puts it down.": {
+  "where": [
+   "MainActivity.java:1914"
+  ],
+  "code": "void setHint(String id){hint.setText(moving!=null?\"Up and Down move it. OK puts it down.\":id==null?\"\":hint(id));}"
  },
  "Only on TVs: a TV stick has no HDMI inputs.": {
   "where": [
-   "MainActivity.java:1895"
+   "MainActivity.java:1991"
   ],
-  "code": "TextView about=text(available(id)?WidgetBoard.about(id):id.equals(\"inputs\")?\"Only on TVs: a TV stick has no HDMI inputs.\":\"Install House Control TV to add your home.\",11.5f,0x99FFFFFF,\"sans-serif\");"
+  "code": "String about(String id){return available(id)?WidgetBoard.about(id):id.equals(\"inputs\")?\"Only on TVs: a TV stick has no HDMI inputs.\":\"Install House Control TV to add your home.\";}"
  },
  "Install House Control TV to add your home.": {
   "where": [
-   "MainActivity.java:1895"
+   "MainActivity.java:1991"
   ],
-  "code": "TextView about=text(available(id)?WidgetBoard.about(id):id.equals(\"inputs\")?\"Only on TVs: a TV stick has no HDMI inputs.\":\"Install House Control TV to add your home.\",11.5f,0x99FFFFFF,\"sans-serif\");"
+  "code": "String about(String id){return available(id)?WidgetBoard.about(id):id.equals(\"inputs\")?\"Only on TVs: a TV stick has no HDMI inputs.\":\"Install House Control TV to add your home.\";}"
  },
  "Your Home": {
   "where": [
-   "MainActivity.java:1947"
+   "MainActivity.java:2003"
   ],
   "code": "pages.addView(text(\"Your Home\",13,0x99FFFFFF,\"sans-serif-medium\"),pos(240,16,2,0));",
   "note": "Heading over miniature previews of the Home screen pages."
  },
  "Only the greeting and your apps.": {
   "where": [
-   "MainActivity.java:1949"
+   "MainActivity.java:2005"
   ],
   "code": "if(layout.isEmpty()){TextView t=text(\"Only the greeting and your apps.\",12.5f,0x80FFFFFF,\"sans-serif\");pages.addView(t,pos(250,18,2,30));return;}"
  },
+ "OK turns a row on or off. Hold OK to move it.": {
+  "where": [
+   "MainActivity.java:2042"
+  ],
+  "code": "String hint(String id){return \"OK turns a row on or off. Hold OK to move it.\";}"
+ },
+ "Your apps have not shared any rows yet.": {
+  "where": [
+   "MainActivity.java:2044"
+  ],
+  "code": "String empty(){return CardsWidget.listings(MainActivity.this)?\"Your apps have not shared any rows yet.\":\"Allow access on the From Your Apps widget first.\";}"
+ },
+ "Allow access on the From Your Apps widget first.": {
+  "where": [
+   "MainActivity.java:2044"
+  ],
+  "code": "String empty(){return CardsWidget.listings(MainActivity.this)?\"Your apps have not shared any rows yet.\":\"Allow access on the From Your Apps widget first.\";}"
+ },
  "{0}. OK: open. Hold OK: organize app.": {
   "where": [
-   "MainActivity.java:2023"
+   "MainActivity.java:2099"
   ],
   "code": "setContentDescription(L.f(\"{0}. OK: open. Hold OK: organize app.\",app.label));",
   "note": "Spoken by the screen reader for an app tile; {0} is the app name. OK = the remote's OK button."
  },
  "Choose a background for Home. Rose Gold and Silver are light by day and turn darker after sunset.": {
   "where": [
-   "MainActivity.java:2453"
+   "MainActivity.java:2529"
   ],
   "code": "private static final String WALLPAPER_DESCRIPTION=\"Choose a background for Home. Rose Gold and Silver are light by day and turn darker after sunset.\";",
   "note": "Rose Gold and Silver are wallpaper names: use the same translations as for those names."
  },
  "Fjord": {
   "where": [
-   "MainActivity.java:2454"
+   "MainActivity.java:2530"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Dusk": {
   "where": [
-   "MainActivity.java:2454"
+   "MainActivity.java:2530"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Graphite": {
   "where": [
-   "MainActivity.java:2454"
+   "MainActivity.java:2530"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Milky Way": {
   "where": [
-   "MainActivity.java:2454"
+   "MainActivity.java:2530"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name (photo of the Milky Way)."
  },
  "Calm Sea": {
   "where": [
-   "MainActivity.java:2454"
+   "MainActivity.java:2530"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Dawn": {
   "where": [
-   "MainActivity.java:2454"
+   "MainActivity.java:2530"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Silk": {
   "where": [
-   "MainActivity.java:2454"
+   "MainActivity.java:2530"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name."
  },
  "Silver": {
   "where": [
-   "MainActivity.java:2454"
+   "MainActivity.java:2530"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Wallpaper name (light grey by day, dark at night)."
  },
  "Rose Gold": {
   "where": [
-   "MainActivity.java:2454"
+   "MainActivity.java:2530"
   ],
   "code": "static final String[] WALLPAPERS={\"Fjord\",\"Dusk\",\"Graphite\",\"Milky Way\",\"Calm Sea\",\"Dawn\",\"Silk\",\"Silver\",\"Rose Gold\"};",
   "note": "Name of a wallpaper (like Silver, Silk): warm pale pink silk by day, plum and sunset colours at night. Translate as the colour name used for rose-gold phones and jewellery. Keep it short."
  },
  "Christmas Chalet": {
   "where": [
-   "MainActivity.java:2485"
+   "MainActivity.java:2561"
   ],
   "code": "new HolidayArt(\"Christmas Chalet\",R.drawable.wp_christmas_chalet,R.drawable.thumb_christmas_chalet,SNOW_SKY,null,FITS_SIX|FITS_OPEN),"
  },
  "Northern Lights": {
   "where": [
-   "MainActivity.java:2486"
+   "MainActivity.java:2562"
   ],
   "code": "new HolidayArt(\"Northern Lights\",R.drawable.wp_aurora_cabin,R.drawable.thumb_aurora_cabin,SNOW_SKY,null,FITS_SIX|FITS_THREE|FITS_OPEN),"
  },
  "Christmas Market": {
   "where": [
-   "MainActivity.java:2487"
+   "MainActivity.java:2563"
   ],
   "code": "new HolidayArt(\"Christmas Market\",R.drawable.wp_christmas_market,R.drawable.thumb_christmas_market,SNOW_SKY,null,FITS_SIX|FITS_OPEN),"
  },
  "Christmas City Lights": {
   "where": [
-   "MainActivity.java:2488"
+   "MainActivity.java:2564"
   ],
   "code": "new HolidayArt(\"Christmas City Lights\",R.drawable.wp_city_lights,R.drawable.thumb_city_lights,SNOW_GLASS,new RectF(.647f,.17f,.99f,.615f),FITS_THREE|FITS_OPEN),"
  },
  "Alpine Fireside": {
   "where": [
-   "MainActivity.java:2489"
+   "MainActivity.java:2565"
   ],
   "code": "new HolidayArt(\"Alpine Fireside\",R.drawable.wp_alpine_fireside,R.drawable.thumb_alpine_fireside,SNOW_GLASS,new RectF(.822f,.20f,.981f,.645f),FITS_SIX),"
  },
  "Christmas by the Window": {
   "where": [
-   "MainActivity.java:2490"
+   "MainActivity.java:2566"
   ],
   "code": "new HolidayArt(\"Christmas by the Window\",R.drawable.wp_christmas_window,R.drawable.thumb_christmas_window,SNOW_NONE,null,FITS_SIX|FITS_OPEN),"
  },
  "Christmas in Paris": {
   "where": [
-   "MainActivity.java:2491"
+   "MainActivity.java:2567"
   ],
   "code": "new HolidayArt(\"Christmas in Paris\",R.drawable.wp_eiffel_christmas,R.drawable.thumb_eiffel_christmas,SNOW_SKY,null,FITS_THREE|FITS_OPEN),"
  },
  "Christmas in New York": {
   "where": [
-   "MainActivity.java:2492"
+   "MainActivity.java:2568"
   ],
   "code": "new HolidayArt(\"Christmas in New York\",R.drawable.wp_liberty_christmas,R.drawable.thumb_liberty_christmas,SNOW_SKY,null,FITS_SIX|FITS_THREE|FITS_OPEN),"
  },
  "New Year by the River": {
   "where": [
-   "MainActivity.java:2493"
+   "MainActivity.java:2569"
   ],
   "code": "new HolidayArt(\"New Year by the River\",R.drawable.wp_new_year_river,R.drawable.thumb_new_year_river,SNOW_SKY,null,FITS_FULL),"
  },
  "Frosted Pines": {
   "where": [
-   "MainActivity.java:2494"
+   "MainActivity.java:2570"
   ],
   "code": "new HolidayArt(\"Frosted Pines\",R.drawable.wp_frosted_pines,R.drawable.thumb_frosted_pines,SNOW_SKY,null,FITS_FULL|FITS_THREE),"
  },
  "WATCH YOUR WAY": {
   "where": [
-   "MainActivity.java:2515"
+   "MainActivity.java:2591"
   ],
   "code": "if(pkg.contains(\"youtube.tv\"))return \"WATCH YOUR WAY\";",
   "note": "App tagline in capitals (marketing tone). Keep upper case where the script has case."
  },
  "TIME FOR A GREAT STORY": {
   "where": [
-   "MainActivity.java:2516"
+   "MainActivity.java:2592"
   ],
   "code": "if(pkg.contains(\"netflix\"))return \"TIME FOR A GREAT STORY\";",
   "note": "App tagline in capitals."
  },
  "THE SOUND OF YOUR EVENING": {
   "where": [
-   "MainActivity.java:2517"
+   "MainActivity.java:2593"
   ],
   "code": "if(pkg.contains(\"soundcloud\")||pkg.contains(\"tvmusic\"))return \"THE SOUND OF YOUR EVENING\";",
   "note": "App tagline in capitals."
  },
  "IDEAS WORTH EXPLORING": {
   "where": [
-   "MainActivity.java:2518"
+   "MainActivity.java:2594"
   ],
   "code": "if(pkg.contains(\"ted.android\"))return \"IDEAS WORTH EXPLORING\";",
   "note": "App tagline in capitals."
  },
  "A WINDOW TO YOUR WORLD": {
   "where": [
-   "MainActivity.java:2519"
+   "MainActivity.java:2595"
   ],
   "code": "if(pkg.contains(\"phlox\"))return \"A WINDOW TO YOUR WORLD\";",
   "note": "App tagline in capitals."
  },
  "YOUR SPACE": {
   "where": [
-   "MainActivity.java:2520"
+   "MainActivity.java:2596"
   ],
   "code": "return \"YOUR SPACE\";",
   "note": "App tagline in capitals."
  },
  "Favorite creators. New discoveries. A bigger screen.": {
   "where": [
-   "MainActivity.java:2523"
+   "MainActivity.java:2599"
   ],
   "code": "if(pkg.contains(\"youtube.tv\"))return \"Favorite creators. New discoveries. A bigger screen.\";"
  },
  "Great stories. Even better evenings.": {
   "where": [
-   "MainActivity.java:2524"
+   "MainActivity.java:2600"
   ],
   "code": "if(pkg.contains(\"netflix\"))return \"Great stories. Even better evenings.\";"
  },
  "Find your sound. Set the mood.": {
   "where": [
-   "MainActivity.java:2525"
+   "MainActivity.java:2601"
   ],
   "code": "if(pkg.contains(\"soundcloud\"))return \"Find your sound. Set the mood.\";"
  },
  "The artists you love. The mood you are in.": {
   "where": [
-   "MainActivity.java:2526"
+   "MainActivity.java:2602"
   ],
   "code": "if(pkg.contains(\"tvmusic\"))return \"The artists you love. The mood you are in.\";"
  },
  "A new perspective can change everything.": {
   "where": [
-   "MainActivity.java:2527"
+   "MainActivity.java:2603"
   ],
   "code": "if(pkg.contains(\"ted.android\"))return \"A new perspective can change everything.\";"
  },
  "The web, from the comfort of your sofa.": {
   "where": [
-   "MainActivity.java:2528"
+   "MainActivity.java:2604"
   ],
   "code": "if(pkg.contains(\"phlox\"))return \"The web, from the comfort of your sofa.\";"
  },
  "Stories for every age, all in one place.": {
   "where": [
-   "MainActivity.java:2529"
+   "MainActivity.java:2605"
   ],
   "code": "if(pkg.contains(\"disney\"))return \"Stories for every age, all in one place.\";"
  },
  "Your music and podcasts, on the big speakers.": {
   "where": [
-   "MainActivity.java:2530"
+   "MainActivity.java:2606"
   ],
   "code": "if(pkg.contains(\"spotify\"))return \"Your music and podcasts, on the big speakers.\";"
  },
  "Movies and series for your next great evening.": {
   "where": [
-   "MainActivity.java:2531"
+   "MainActivity.java:2607"
   ],
   "code": "if(pkg.contains(\"amazon\"))return \"Movies and series for your next great evening.\";"
  },
  "Your apps. Always within reach.": {
   "where": [
-   "MainActivity.java:2532"
+   "MainActivity.java:2608"
   ],
   "code": "return \"Your apps. Always within reach.\";"
  },

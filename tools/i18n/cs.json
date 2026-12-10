@@ -689,5 +689,9 @@
  "What your apps recommend will appear here.": "Tady se objeví, co doporučují vaše aplikace.",
  "Next row": "Další řada",
  "Live in {0}": "Živě v {0}",
- "Live streams, shows and music that your apps recommend on the home screen.": "Živé přenosy, pořady a hudba, které doporučují vaše aplikace na ploše."
+ "Live streams, shows and music that your apps recommend on the home screen.": "Živé přenosy, pořady a hudba, které doporučují vaše aplikace na ploše.",
+ "OK turns it on or off. Right chooses its rows.": "OK ho zapne nebo vypne. Vpravo vyberete řady.",
+ "OK turns a row on or off. Hold OK to move it.": "OK řadu zapne nebo vypne. Podržením OK ji přesunete.",
+ "Your apps have not shared any rows yet.": "Vaše aplikace zatím nesdílely žádné řady.",
+ "Allow access on the From Your Apps widget first.": "Nejdřív povolte přístup na widgetu Z vašich aplikací."
 }

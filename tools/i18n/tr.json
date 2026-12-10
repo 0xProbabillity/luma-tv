@@ -672,5 +672,9 @@
  "What your apps recommend will appear here.": "Uygulamalarınızın önerileri burada görünür.",
  "Next row": "Sonraki sıra",
  "Live in {0}": "{0} uygulamasında canlı",
- "Live streams, shows and music that your apps recommend on the home screen.": "Uygulamalarınızın ana ekranda önerdiği canlı yayınlar, diziler ve müzik."
+ "Live streams, shows and music that your apps recommend on the home screen.": "Uygulamalarınızın ana ekranda önerdiği canlı yayınlar, diziler ve müzik.",
+ "OK turns it on or off. Right chooses its rows.": "OK açar veya kapatır. Sağ tuşu sıraları seçer.",
+ "OK turns a row on or off. Hold OK to move it.": "OK bir sırayı açar veya kapatır. Taşımak için OK tuşunu basılı tutun.",
+ "Your apps have not shared any rows yet.": "Uygulamalarınız henüz bir sıra paylaşmadı.",
+ "Allow access on the From Your Apps widget first.": "Önce Uygulamalarınızdan widget'ında erişime izin verin."
 }
