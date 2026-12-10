@@ -683,5 +683,15 @@
  "Waves at sunrise@@video": "Волны на рассвете",
  "Dawn over the mountains@@video": "Рассвет над горами",
  "Miami@@city": "Майами",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Язык Luma: {0}. Язык телевизора: {1}. Выберите «Как на телевизоре», чтобы снова говорить на языке телевизора."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Язык Luma: {0}. Язык телевизора: {1}. Выберите «Как на телевизоре», чтобы снова говорить на языке телевизора.",
+ "Live": "В эфире",
+ "From Your Apps": "Из ваших приложений",
+ "What your apps recommend will appear here.": "Здесь появится то, что советуют ваши приложения.",
+ "Next row": "Следующий ряд",
+ "Live in {0}": "В эфире в {0}",
+ "Live streams, shows and music that your apps recommend on the home screen.": "Трансляции, сериалы и музыка, которые приложения советуют на главном экране.",
+ "OK turns it on or off. Right chooses its rows.": "OK включает или выключает. Вправо — выбрать ряды.",
+ "OK turns a row on or off. Hold OK to move it.": "OK включает или выключает ряд. Удерживайте OK, чтобы переместить.",
+ "Your apps have not shared any rows yet.": "Ваши приложения пока не поделились рядами.",
+ "Allow access on the From Your Apps widget first.": "Сначала разрешите доступ на виджете «Из ваших приложений»."
 }

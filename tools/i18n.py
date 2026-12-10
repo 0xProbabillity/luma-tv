@@ -30,7 +30,7 @@ SKIP_FILES = {"Adb.java", "Tls.java", "Qr.java", "ShellInput.java", "HomeArtCach
               "Claude.java", "Commands.java", "YouTube.java", "Installer.java", "Diag.java"}
 # Files with protocol text: only what goes through L or to the phone (notice) counts.
 EXPLICIT_ONLY = {"Promo.java", "Remote.java", "RemoteControl.java", "Voice.java", "VoicePanel.java", "Updater.java", "Reports.java"}
-NOT_UI_CALL = re.compile(r'(Log\.[dewiv]|getString|putString|getBoolean|putBoolean|getInt|putInt|getLong|putLong|optString|optInt|optBoolean|optJSON|getJSON|\.put|\.has|\.equals|\.contains|\.startsWith|\.endsWith|getStringExtra|evaluateJavascript|setRequestProperty|getIdentifier|\.matches|\.split|\.replace\w*|new Thread|HandlerThread|getMethod|setComponent|ComponentName|Intent\(|\.indexOf|\.get|Exception|send|case)\s*\(?\s*$')
+NOT_UI_CALL = re.compile(r'(Log\.[dewiv]|Diag\.(?:log|warn)|getString|putString|getBoolean|putBoolean|getInt|putInt|getLong|putLong|optString|optInt|optBoolean|optJSON|getJSON|\.put|\.has|\.equals|\.contains|\.startsWith|\.endsWith|getStringExtra|evaluateJavascript|setRequestProperty|getIdentifier|\.matches|\.split|\.replace\w*|new Thread|HandlerThread|getMethod|setComponent|ComponentName|Intent\(|\.indexOf|\.get|Exception|send|case)\s*\(?\s*$')
 
 def unescape(s):
     return bytes(s, "utf-8").decode("unicode_escape").encode("latin-1").decode("utf-8") if "\\" in s else s

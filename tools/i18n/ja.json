@@ -649,5 +649,15 @@
  "Waves at sunrise@@video": "日の出の波",
  "Dawn over the mountains@@video": "山々の夜明け",
  "Miami@@city": "マイアミ",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma の言語：{0}。テレビの言語：{1}。テレビに合わせるには「テレビと同じ」を選んでください。"
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma の言語：{0}。テレビの言語：{1}。テレビに合わせるには「テレビと同じ」を選んでください。",
+ "Live": "ライブ",
+ "From Your Apps": "アプリのおすすめ",
+ "What your apps recommend will appear here.": "アプリのおすすめがここに表示されます。",
+ "Next row": "次の列",
+ "Live in {0}": "{0}でライブ配信中",
+ "Live streams, shows and music that your apps recommend on the home screen.": "アプリがホーム画面でおすすめするライブ配信、番組、音楽。",
+ "OK turns it on or off. Right chooses its rows.": "OKでオン／オフ、右で列を選びます。",
+ "OK turns a row on or off. Hold OK to move it.": "OKで列のオン／オフ、OKを長押しで移動します。",
+ "Your apps have not shared any rows yet.": "アプリが共有している列はまだありません。",
+ "Allow access on the From Your Apps widget first.": "先に「アプリのおすすめ」ウィジェットでアクセスを許可してください。"
 }

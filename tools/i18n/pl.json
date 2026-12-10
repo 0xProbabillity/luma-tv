@@ -683,5 +683,15 @@
  "Waves at sunrise@@video": "Fale o wschodzie słońca",
  "Dawn over the mountains@@video": "Świt nad górami",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Język Lumy: {0}. Język telewizora: {1}. Wybierz „Jak w telewizorze”, aby znów używać języka telewizora."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Język Lumy: {0}. Język telewizora: {1}. Wybierz „Jak w telewizorze”, aby znów używać języka telewizora.",
+ "Live": "Na żywo",
+ "From Your Apps": "Z Twoich aplikacji",
+ "What your apps recommend will appear here.": "Tu pojawi się to, co polecają Twoje aplikacje.",
+ "Next row": "Następny rząd",
+ "Live in {0}": "Na żywo w {0}",
+ "Live streams, shows and music that your apps recommend on the home screen.": "Transmisje na żywo, seriale i muzyka polecane przez aplikacje na ekranie głównym.",
+ "OK turns it on or off. Right chooses its rows.": "OK go włącza lub wyłącza. W prawo wybierasz rzędy.",
+ "OK turns a row on or off. Hold OK to move it.": "OK włącza lub wyłącza rząd. Przytrzymaj OK, aby go przenieść.",
+ "Your apps have not shared any rows yet.": "Twoje aplikacje nie udostępniły jeszcze żadnych rzędów.",
+ "Allow access on the From Your Apps widget first.": "Najpierw zezwól na dostęp w widżecie Z Twoich aplikacji."
 }

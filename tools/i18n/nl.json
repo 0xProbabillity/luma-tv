@@ -666,5 +666,15 @@
  "Waves at sunrise@@video": "Golven bij zonsopgang",
  "Dawn over the mountains@@video": "Dageraad boven de bergen",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Taal van Luma: {0}. Taal van de tv: {1}. Kies ‘Taal van de tv’ om de tv weer te volgen."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Taal van Luma: {0}. Taal van de tv: {1}. Kies ‘Taal van de tv’ om de tv weer te volgen.",
+ "Live": "Live",
+ "From Your Apps": "Uit je apps",
+ "What your apps recommend will appear here.": "Hier verschijnt wat je apps aanraden.",
+ "Next row": "Volgende rij",
+ "Live in {0}": "Live in {0}",
+ "Live streams, shows and music that your apps recommend on the home screen.": "Livestreams, series en muziek die je apps aanraden op het startscherm.",
+ "OK turns it on or off. Right chooses its rows.": "OK zet hem aan of uit. Rechts kiest de rijen.",
+ "OK turns a row on or off. Hold OK to move it.": "OK zet een rij aan of uit. Houd OK ingedrukt om hem te verplaatsen.",
+ "Your apps have not shared any rows yet.": "Je apps hebben nog geen rijen gedeeld.",
+ "Allow access on the From Your Apps widget first.": "Geef eerst toegang in de widget Uit je apps."
 }

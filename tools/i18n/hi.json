@@ -666,5 +666,15 @@
  "Waves at sunrise@@video": "सूर्योदय पर लहरें",
  "Dawn over the mountains@@video": "पहाड़ों पर भोर",
  "Miami@@city": "मियामी",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma की भाषा: {0}। टीवी की भाषा: {1}। फिर से टीवी की भाषा पर लौटने के लिए “टीवी की भाषा” चुनें।"
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma की भाषा: {0}। टीवी की भाषा: {1}। फिर से टीवी की भाषा पर लौटने के लिए “टीवी की भाषा” चुनें।",
+ "Live": "लाइव",
+ "From Your Apps": "आपके ऐप्स से",
+ "What your apps recommend will appear here.": "आपके ऐप्स जो सुझाते हैं, वह यहां दिखेगा।",
+ "Next row": "अगली पंक्ति",
+ "Live in {0}": "{0} में लाइव",
+ "Live streams, shows and music that your apps recommend on the home screen.": "लाइव स्ट्रीम, शो और संगीत, जो आपके ऐप्स होम स्क्रीन पर सुझाते हैं।",
+ "OK turns it on or off. Right chooses its rows.": "OK से चालू या बंद करें। दाएं से पंक्तियां चुनें।",
+ "OK turns a row on or off. Hold OK to move it.": "OK से पंक्ति चालू या बंद करें। खिसकाने के लिए OK दबाकर रखें।",
+ "Your apps have not shared any rows yet.": "आपके ऐप्स ने अभी तक कोई पंक्ति शेयर नहीं की है।",
+ "Allow access on the From Your Apps widget first.": "पहले आपके ऐप्स से विजेट पर ऐक्सेस दें।"
 }
