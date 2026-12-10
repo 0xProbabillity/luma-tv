@@ -666,5 +666,11 @@
  "Waves at sunrise@@video": "Golven bij zonsopgang",
  "Dawn over the mountains@@video": "Dageraad boven de bergen",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Taal van Luma: {0}. Taal van de tv: {1}. Kies ‘Taal van de tv’ om de tv weer te volgen."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Taal van Luma: {0}. Taal van de tv: {1}. Kies ‘Taal van de tv’ om de tv weer te volgen.",
+ "Live": "Live",
+ "From Your Apps": "Uit je apps",
+ "What your apps recommend will appear here.": "Hier verschijnt wat je apps aanraden.",
+ "Next row": "Volgende rij",
+ "Live in {0}": "Live in {0}",
+ "Live streams, shows and music that your apps recommend on the home screen.": "Livestreams, series en muziek die je apps aanraden op het startscherm."
 }

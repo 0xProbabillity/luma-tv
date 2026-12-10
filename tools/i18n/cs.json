@@ -683,5 +683,11 @@
  "Waves at sunrise@@video": "Vlny při východu slunce",
  "Dawn over the mountains@@video": "Úsvit nad horami",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Jazyk Lumy: {0}. Jazyk televize: {1}. Volbou „Podle televize“ se Luma zase řídí televizí."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Jazyk Lumy: {0}. Jazyk televize: {1}. Volbou „Podle televize“ se Luma zase řídí televizí.",
+ "Live": "Živě",
+ "From Your Apps": "Z vašich aplikací",
+ "What your apps recommend will appear here.": "Tady se objeví, co doporučují vaše aplikace.",
+ "Next row": "Další řada",
+ "Live in {0}": "Živě v {0}",
+ "Live streams, shows and music that your apps recommend on the home screen.": "Živé přenosy, pořady a hudba, které doporučují vaše aplikace na ploše."
 }

@@ -649,5 +649,11 @@
  "Waves at sunrise@@video": "คลื่นยามพระอาทิตย์ขึ้น",
  "Dawn over the mountains@@video": "รุ่งอรุณเหนือขุนเขา",
  "Miami@@city": "ไมอามี",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "ภาษาของ Luma: {0} ภาษาของทีวี: {1} เลือก “ตามภาษาทีวี” เพื่อกลับไปใช้ภาษาของทีวี"
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "ภาษาของ Luma: {0} ภาษาของทีวี: {1} เลือก “ตามภาษาทีวี” เพื่อกลับไปใช้ภาษาของทีวี",
+ "Live": "สด",
+ "From Your Apps": "จากแอปของคุณ",
+ "What your apps recommend will appear here.": "สิ่งที่แอปของคุณแนะนำจะแสดงที่นี่",
+ "Next row": "แถวถัดไป",
+ "Live in {0}": "สดใน {0}",
+ "Live streams, shows and music that your apps recommend on the home screen.": "ไลฟ์สด รายการ และเพลงที่แอปของคุณแนะนำบนหน้าจอหลัก"
 }

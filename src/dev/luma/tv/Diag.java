@@ -242,4 +242,28 @@ final class Diag {
         int cut = s.indexOf('\n', s.length() - max);
         return "…\n" + s.substring(cut < 0 ? s.length() - max : cut + 1);
     }
+
+    /** For QA: everything apps have published to Android TV's home screen, unfiltered (Up Next hides rows that are not
+     *  browsable or whose app Luma does not list): Watch Next, then the preview channels and their programmes.
+     *  adb shell dumpsys activity dev.luma.tv/.MainActivity watchnext [package] */
+    static void watchNext(Context context,PrintWriter out,String pkg){
+        if(!CardsWidget.listings(context)){out.println("Watch Next: no "+CardsWidget.LISTINGS+" (./luma.sh widgets grants it)");return;}
+        dumpTable(context,out,"Watch Next",UpNextWidget.WATCH_NEXT,pkg,"_id","package_name","title","episode_title","watch_next_type","type","browsable","last_engagement_time_utc_millis","last_playback_position_millis","duration_millis","internal_provider_id","intent_uri");
+        dumpTable(context,out,"Channels",android.net.Uri.parse("content://android.media.tv/channel"),pkg,"_id","package_name","display_name","type","browsable","internal_provider_id","app_link_intent_uri");
+        dumpTable(context,out,"Preview programs",android.net.Uri.parse("content://android.media.tv/preview_program"),pkg,"_id","package_name","channel_id","title","type","browsable","live","last_playback_position_millis","duration_millis","intent_uri");
+    }
+    private static void dumpTable(Context context,PrintWriter out,String name,android.net.Uri uri,String pkg,String... columns){
+        try(android.database.Cursor c=context.getContentResolver().query(uri,null,null,null,null)){
+            if(c==null){out.println(name+": no provider");return;}
+            // Filtered here: the provider refuses a selection from apps.
+            int p=c.getColumnIndex("package_name"),rows=0;StringBuilder all=new StringBuilder();
+            while(c.moveToNext()){
+                if(pkg!=null&&(p<0||!pkg.equals(c.getString(p))))continue;rows++;
+                StringBuilder b=new StringBuilder("  ");
+                for(String col:columns){int i=c.getColumnIndex(col);if(i<0||c.isNull(i))continue;String v=c.getString(i);if(v.length()>160)v=v.substring(0,160)+"…";b.append(col).append('=').append(v).append("  ");}
+                all.append(b).append('\n');
+            }
+            out.println(name+": "+rows+" rows");out.print(all);
+        }catch(RuntimeException e){out.println(name+": "+e);}
+    }
 }

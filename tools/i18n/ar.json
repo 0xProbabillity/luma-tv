@@ -734,5 +734,11 @@
  "Waves at sunrise@@video": "أمواج عند الشروق",
  "Dawn over the mountains@@video": "الفجر فوق الجبال",
  "Miami@@city": "ميامي",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "لغة Luma: {0}. لغة التلفزيون: {1}. اختر «مثل التلفزيون» للعودة إلى لغة التلفزيون."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "لغة Luma: {0}. لغة التلفزيون: {1}. اختر «مثل التلفزيون» للعودة إلى لغة التلفزيون.",
+ "Live": "مباشر",
+ "From Your Apps": "من تطبيقاتك",
+ "What your apps recommend will appear here.": "ستظهر هنا اقتراحات تطبيقاتك.",
+ "Next row": "الصف التالي",
+ "Live in {0}": "مباشر في {0}",
+ "Live streams, shows and music that your apps recommend on the home screen.": "البث المباشر والعروض والموسيقى التي تقترحها تطبيقاتك على الشاشة الرئيسية."
 }

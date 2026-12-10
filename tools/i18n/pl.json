@@ -683,5 +683,11 @@
  "Waves at sunrise@@video": "Fale o wschodzie słońca",
  "Dawn over the mountains@@video": "Świt nad górami",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Język Lumy: {0}. Język telewizora: {1}. Wybierz „Jak w telewizorze”, aby znów używać języka telewizora."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Język Lumy: {0}. Język telewizora: {1}. Wybierz „Jak w telewizorze”, aby znów używać języka telewizora.",
+ "Live": "Na żywo",
+ "From Your Apps": "Z Twoich aplikacji",
+ "What your apps recommend will appear here.": "Tu pojawi się to, co polecają Twoje aplikacje.",
+ "Next row": "Następny rząd",
+ "Live in {0}": "Na żywo w {0}",
+ "Live streams, shows and music that your apps recommend on the home screen.": "Transmisje na żywo, seriale i muzyka polecane przez aplikacje na ekranie głównym."
 }

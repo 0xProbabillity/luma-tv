@@ -666,5 +666,11 @@
  "Waves at sunrise@@video": "Onde all’alba",
  "Dawn over the mountains@@video": "Alba sulle montagne",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Lingua di Luma: {0}. Lingua della TV: {1}. Scegli «Come la TV» per tornare a seguire la TV."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Lingua di Luma: {0}. Lingua della TV: {1}. Scegli «Come la TV» per tornare a seguire la TV.",
+ "Live": "Live",
+ "From Your Apps": "Dalle tue app",
+ "What your apps recommend will appear here.": "Qui appariranno i consigli delle tue app.",
+ "Next row": "Fila successiva",
+ "Live in {0}": "Live su {0}",
+ "Live streams, shows and music that your apps recommend on the home screen.": "Dirette, programmi e musica che le tue app consigliano nella schermata Home."
 }

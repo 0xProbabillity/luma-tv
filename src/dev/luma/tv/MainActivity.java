@@ -236,6 +236,8 @@ public final class MainActivity extends Activity {
         if(updater!=null){Updater.Release u=updater.update();writer.println(prefix+"Luma updates: mode="+updater.mode()+" phase="+updater.phase()+" progress="+updater.progress()+" update="+(u==null?"-":u.version)+" releases="+updater.releases().size()+" checked="+updater.checkedAt()+" silent="+updater.silent()+" rollbacks="+updater.rollbacks()+" whatsNew="+updater.whatsNewFrom()+" problem="+updater.problem());}
         // QA and support: adb shell dumpsys activity dev.luma.tv/.MainActivity report prints the problem report.
         if(args!=null&&Arrays.asList(args).contains("report"))writer.println(Diag.report(this));
+        // adb shell dumpsys activity dev.luma.tv/.MainActivity watchnext [package]: what apps publish for Home (Diag.watchNext).
+        if(args!=null&&args.length>0&&args[0].equals("watchnext"))Diag.watchNext(this,writer,args.length>1?args[1]:null);
         writer.println(prefix+"Luma language: "+L.code()+" chosen="+(Lang.chosen(this).isEmpty()?"tv":Lang.chosen(this))+" rtl="+L.rtl()+" missing="+L.missing.size()+" loadMs="+Lang.loadMicros/1000f);
         if(args!=null&&args.length>0&&args[0].equals("i18n")){HashSet<String> shown=L.translations();synchronized(L.missing){for(String m:L.missing)if(!shown.contains(m))writer.println(prefix+"  missing: "+m.replace("\n","\\n"));}auditText(root,prefix,writer);}
         if(daylight!=null){long now=System.currentTimeMillis();long[] sun=daylight.times(now);SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US);
