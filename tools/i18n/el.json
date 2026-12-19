@@ -666,5 +666,22 @@
  "Waves at sunrise@@video": "Κύματα στην ανατολή",
  "Dawn over the mountains@@video": "Αυγή πάνω από τα βουνά",
  "Miami@@city": "Μαϊάμι",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Γλώσσα της Luma: {0}. Γλώσσα της τηλεόρασης: {1}. Επιλέξτε «Όπως η τηλεόραση» για να ακολουθεί ξανά την τηλεόραση."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Γλώσσα της Luma: {0}. Γλώσσα της τηλεόρασης: {1}. Επιλέξτε «Όπως η τηλεόραση» για να ακολουθεί ξανά την τηλεόραση.",
+ "Large": "Μεγάλες",
+ "Medium": "Μεσαίες",
+ "Small": "Μικρές",
+ "One row": "Μία σειρά",
+ "All apps": "Όλες οι εφαρμογές",
+ "Your order": "Η σειρά σας",
+ "Most used": "Πιο συχνές",
+ "App size": "Μέγεθος εφαρμογών",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "Όσο μικρότερες, τόσο περισσότερες εφαρμογές χωρούν σε μια σειρά της Αρχικής: Μεγάλες 6, Μεσαίες 8, Μικρές 10.",
+ "App rows": "Σειρές εφαρμογών",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "Η Αρχική δείχνει όλες τις εφαρμογές, σε όσες σειρές χρειάζεται. Το κάτω βέλος πάει στην επόμενη σειρά.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "Η Αρχική δείχνει μία σειρά με τις πρώτες σας εφαρμογές. Όλες είναι στην καρτέλα Εφαρμογές.",
+ "App order": "Σειρά εφαρμογών",
+ "Allow usage access for Luma in the TV's settings.": "Επιτρέψτε στο Luma την πρόσβαση χρήσης στις ρυθμίσεις της τηλεόρασης.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "Η Αρχική κρατά τη σειρά που ορίσατε: κρατήστε πατημένο το OK σε μια εφαρμογή για να τη μετακινήσετε. Οι Πιο συχνές βάζουν πρώτες όσες χρησιμοποιείτε περισσότερο.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "Πρώτες έρχονται οι εφαρμογές που χρησιμοποιήσατε περισσότερο τις τελευταίες τέσσερις εβδομάδες. Οι υπόλοιπες κρατούν τη σειρά σας.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "Οι Πιο συχνές χρειάζονται πρόσβαση χρήσης, γι’ αυτό η Αρχική κρατά προς το παρόν τη σειρά σας. Επιτρέψτε την στο Luma από Ρυθμίσεις → Εφαρμογές → Ειδική πρόσβαση εφαρμογών → Πρόσβαση χρήσης."
 }

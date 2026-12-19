@@ -649,5 +649,22 @@
  "Waves at sunrise@@video": "คลื่นยามพระอาทิตย์ขึ้น",
  "Dawn over the mountains@@video": "รุ่งอรุณเหนือขุนเขา",
  "Miami@@city": "ไมอามี",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "ภาษาของ Luma: {0} ภาษาของทีวี: {1} เลือก “ตามภาษาทีวี” เพื่อกลับไปใช้ภาษาของทีวี"
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "ภาษาของ Luma: {0} ภาษาของทีวี: {1} เลือก “ตามภาษาทีวี” เพื่อกลับไปใช้ภาษาของทีวี",
+ "Large": "ใหญ่",
+ "Medium": "กลาง",
+ "Small": "เล็ก",
+ "One row": "แถวเดียว",
+ "All apps": "แอปทั้งหมด",
+ "Your order": "ลำดับของคุณ",
+ "Most used": "ใช้บ่อยที่สุด",
+ "App size": "ขนาดแอป",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "แอปยิ่งเล็ก แถวในหน้าแรกก็ยิ่งใส่ได้มาก: ใหญ่ 6 กลาง 8 เล็ก 10",
+ "App rows": "แถวแอป",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "หน้าแรกแสดงแอปทั้งหมด ในแถวเท่าที่ต้องใช้ กดลงเพื่อไปแถวถัดไป",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "หน้าแรกแสดงแอปแรกๆ ของคุณหนึ่งแถว แอปทั้งหมดอยู่ในแท็บแอป",
+ "App order": "ลำดับแอป",
+ "Allow usage access for Luma in the TV's settings.": "อนุญาตให้ Luma เข้าถึงการใช้งานในการตั้งค่าของทีวี",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "หน้าแรกคงลำดับที่คุณตั้งไว้ กด OK ค้างไว้บนแอปเพื่อย้าย ใช้บ่อยที่สุดจะเรียงแอปที่คุณใช้มากที่สุดไว้ก่อน",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "แอปที่คุณใช้มากที่สุดในสี่สัปดาห์ที่ผ่านมาจะมาก่อน แอปที่ไม่ได้ใช้จะคงลำดับของคุณ",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "ใช้บ่อยที่สุดต้องมีสิทธิ์เข้าถึงการใช้งาน ตอนนี้หน้าแรกจึงคงลำดับของคุณไว้ อนุญาตให้ Luma ได้ที่ การตั้งค่า → แอป → สิทธิ์เข้าถึงพิเศษของแอป → การเข้าถึงการใช้งาน"
 }

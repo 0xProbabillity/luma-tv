@@ -666,5 +666,22 @@
  "Waves at sunrise@@video": "Onde all’alba",
  "Dawn over the mountains@@video": "Alba sulle montagne",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Lingua di Luma: {0}. Lingua della TV: {1}. Scegli «Come la TV» per tornare a seguire la TV."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Lingua di Luma: {0}. Lingua della TV: {1}. Scegli «Come la TV» per tornare a seguire la TV.",
+ "Large": "Grandi",
+ "Medium": "Medie",
+ "Small": "Piccole",
+ "One row": "Una riga",
+ "All apps": "Tutte le app",
+ "Your order": "Il tuo ordine",
+ "Most used": "Più usate",
+ "App size": "Dimensione app",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "Più piccole sono, più app stanno in una riga della Home: Grandi 6, Medie 8, Piccole 10.",
+ "App rows": "Righe di app",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "La Home mostra tutte le app, su quante righe servono. Giù passa alla riga successiva.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "La Home mostra una riga con le prime app. Le trovi tutte nella scheda App.",
+ "App order": "Ordine delle app",
+ "Allow usage access for Luma in the TV's settings.": "Consenti a Luma l’accesso ai dati di utilizzo nelle impostazioni della TV.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "La Home tiene l’ordine che hai scelto: tieni premuto OK su un’app per spostarla. Più usate mette prima le app che usi di più.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "Prima vengono le app che hai usato di più nelle ultime quattro settimane. Quelle mai usate restano nel tuo ordine.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "Più usate richiede l’accesso ai dati di utilizzo: per ora la Home tiene il tuo ordine. Consentilo a Luma in Impostazioni → App → Accesso speciale app → Accesso dati di utilizzo."
 }

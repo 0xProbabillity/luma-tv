@@ -666,5 +666,22 @@
  "Waves at sunrise@@video": "Wellen bei Sonnenaufgang",
  "Dawn over the mountains@@video": "Morgendämmerung über den Bergen",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Sprache von Luma: {0}. Sprache des Fernsehers: {1}. Mit „Wie am Fernseher“ folgt Luma wieder dem Fernseher."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Sprache von Luma: {0}. Sprache des Fernsehers: {1}. Mit „Wie am Fernseher“ folgt Luma wieder dem Fernseher.",
+ "Large": "Groß",
+ "Medium": "Mittel",
+ "Small": "Klein",
+ "One row": "Eine Reihe",
+ "All apps": "Alle Apps",
+ "Your order": "Ihre Reihenfolge",
+ "Most used": "Meistgenutzt",
+ "App size": "App-Größe",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "Kleinere Apps passen öfter in eine Reihe der Startseite: Groß zeigt 6, Mittel 8, Klein 10.",
+ "App rows": "App-Reihen",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "Die Startseite zeigt alle Apps, in so vielen Reihen wie nötig. Nach unten geht zur nächsten Reihe.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "Die Startseite zeigt eine Reihe Ihrer ersten Apps. Alle finden Sie unter Apps.",
+ "App order": "App-Reihenfolge",
+ "Allow usage access for Luma in the TV's settings.": "Erlauben Sie Luma in den TV-Einstellungen den Zugriff auf Nutzungsdaten.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "Die Startseite behält Ihre Reihenfolge: OK auf einer App halten, um sie zu verschieben. Meistgenutzt zeigt die Apps zuerst, die Sie am meisten nutzen.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "Die Apps, die Sie in den letzten vier Wochen am meisten genutzt haben, kommen zuerst. Ungenutzte behalten Ihre Reihenfolge.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "Meistgenutzt braucht Zugriff auf Nutzungsdaten, daher bleibt vorerst Ihre Reihenfolge. Erlauben Sie ihn Luma unter Einstellungen → Apps → Spezieller App-Zugriff → Zugriff auf Nutzungsdaten."
 }

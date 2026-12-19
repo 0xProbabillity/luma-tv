@@ -683,5 +683,22 @@
  "Waves at sunrise@@video": "Vlny při východu slunce",
  "Dawn over the mountains@@video": "Úsvit nad horami",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Jazyk Lumy: {0}. Jazyk televize: {1}. Volbou „Podle televize“ se Luma zase řídí televizí."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Jazyk Lumy: {0}. Jazyk televize: {1}. Volbou „Podle televize“ se Luma zase řídí televizí.",
+ "Large": "Velké",
+ "Medium": "Střední",
+ "Small": "Malé",
+ "One row": "Jedna řada",
+ "All apps": "Všechny aplikace",
+ "Your order": "Vaše pořadí",
+ "Most used": "Nejpoužívanější",
+ "App size": "Velikost aplikací",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "Čím menší, tím víc aplikací se vejde do řady na ploše: Velké 6, Střední 8, Malé 10.",
+ "App rows": "Řady aplikací",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "Plocha ukazuje všechny aplikace, v tolika řadách, kolik je třeba. Dolů přejde na další řadu.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "Plocha ukazuje jednu řadu prvních aplikací. Všechny najdete na kartě Aplikace.",
+ "App order": "Pořadí aplikací",
+ "Allow usage access for Luma in the TV's settings.": "Povolte Lumě přístup k informacím o využití v nastavení televize.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "Plocha drží pořadí, které jste nastavili: podržte OK na aplikaci a přesuňte ji. Nejpoužívanější dá na začátek aplikace, které používáte nejvíc.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "Na začátku jsou aplikace, které jste za poslední čtyři týdny používali nejvíc. Nepoužité drží vaše pořadí.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "Nejpoužívanější potřebuje přístup k informacím o využití, proto zatím zůstává vaše pořadí. Povolte ho Lumě v Nastavení → Aplikace → Zvláštní přístup aplikací → Přístup k informacím o využití."
 }

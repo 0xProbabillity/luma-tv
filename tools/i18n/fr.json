@@ -666,5 +666,22 @@
  "Waves at sunrise@@video": "Vagues au lever du soleil",
  "Dawn over the mountains@@video": "L’aube sur les montagnes",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Langue de Luma : {0}. Langue de la TV : {1}. Choisissez « Comme la TV » pour suivre à nouveau la TV."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Langue de Luma : {0}. Langue de la TV : {1}. Choisissez « Comme la TV » pour suivre à nouveau la TV.",
+ "Large": "Grandes",
+ "Medium": "Moyennes",
+ "Small": "Petites",
+ "One row": "Une rangée",
+ "All apps": "Toutes les applis",
+ "Your order": "Votre ordre",
+ "Most used": "Plus utilisées",
+ "App size": "Taille des applis",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "Plus les applis sont petites, plus une rangée de l’Accueil en contient : Grandes 6, Moyennes 8, Petites 10.",
+ "App rows": "Rangées d’applis",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "L’Accueil affiche toutes les applis, sur autant de rangées que nécessaire. Bas passe à la rangée suivante.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "L’Accueil affiche une rangée de vos premières applis. L’onglet Applis les contient toutes.",
+ "App order": "Ordre des applis",
+ "Allow usage access for Luma in the TV's settings.": "Autorisez l’accès aux données d’utilisation pour Luma dans les paramètres du téléviseur.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "L’Accueil garde l’ordre que vous avez choisi : maintenez OK sur une appli pour la déplacer. Plus utilisées place en premier les applis que vous utilisez le plus.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "Les applis que vous avez le plus utilisées ces quatre dernières semaines passent en premier. Les autres gardent votre ordre.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "Plus utilisées a besoin de l’accès aux données d’utilisation : l’Accueil garde votre ordre pour l’instant. Autorisez-le pour Luma dans Paramètres → Applications → Accès spécifiques des applications → Accès aux données d’utilisation."
 }

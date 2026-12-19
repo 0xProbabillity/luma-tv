@@ -42,6 +42,8 @@ public final class MainActivity extends Activity {
     private String heroKey="";
     private boolean holdGreeting;
     private ScrollView scroll;
+    /** Home's shelf has more than one row: it clips and scrolls by whole rows. */
+    private boolean shelfSteps;
     private LinearLayout rows;
     private String page = "home", selectedPackage = "com.google.android.youtube.tv";
     private JSONObject lastHome;
@@ -104,6 +106,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         Diag.init(this);
         prefs = getSharedPreferences("luma", MODE_PRIVATE);
+        selectedPackage=firstFavorite();
         homeArt=new HomeArtCache(this);
         // The favourites' cached artwork is read while the shell is built, so it can make Home's first frame.
         discover();
@@ -144,7 +147,8 @@ public final class MainActivity extends Activity {
         if(sceneTransition)resetSceneTransition();
         handler.removeCallbacks(clockTick);
         handler.post(clockTick);
-        if(loaded && page.equals("home")){selectedPackage="com.google.android.youtube.tv";showGreeting();root.post(()->{holdGreeting=true;focusFirst();});}
+        if(loaded && page.equals("home")){selectedPackage=firstFavorite();showGreeting();root.post(()->{holdGreeting=true;focusFirst();});}
+        if(loaded)refreshUsage(true);
         syncHouse();
         updater.resumeIfAllowed();
         // A sunrise or sunset that passed while an app was open switches a moment after Home returns, once that
@@ -203,7 +207,7 @@ public final class MainActivity extends Activity {
         String film=intent.getStringExtra("luma.apps");if(film!=null){Promo.APPS=film.isEmpty()?null:film.split(",");showPage(page,true);}
         String inputs=intent.getStringExtra("luma.inputs");if(inputs!=null){InputsWidget.demo=inputs.equals("demo");showPage(page,true);} // arrives while paused
         if(intent.hasCategory(Intent.CATEGORY_HOME)){
-            selectedPackage="com.google.android.youtube.tv";
+            selectedPackage=firstFavorite();
             homePage=0;
             if(!page.equals("home"))showPage("home",true);
             else {
@@ -299,6 +303,60 @@ public final class MainActivity extends Activity {
         content.animate().alpha(0).setDuration(220).setInterpolator(ease).withEndAction(()->{if(!started){content.setAlpha(1);return;}showPage(page,true);content.setAlpha(0);content.animate().alpha(1).setDuration(420).setInterpolator(ease).start();}).start();
     }
     private int homeLayout(){return Math.max(FULL_HOME,Math.min(WALLPAPER_ONLY,prefs.getInt(HOME_LAYOUT,FULL_HOME)));}
+    /* ---------- Home's app shelf: size, rows and order ---------- */
+    private static final String APP_SIZE="home_app_size", APP_ROWS="home_app_rows", APP_ORDER="home_app_order";
+    /** App size on Home, and how many apps each size fits in a row. Large is the original shelf of six. */
+    private static final String[] APP_SIZES={"Large","Medium","Small"};
+    private static final int[] APPS_PER_ROW={6,8,10};
+    private static final String[] APP_ROW_CHOICES={"One row","All apps"}, APP_ORDERS={"Your order","Most used"};
+    private int appSize(){return Math.max(0,Math.min(APP_SIZES.length-1,prefs.getInt(APP_SIZE,0)));}
+    private boolean allRows(){return prefs.getInt(APP_ROWS,0)==1;}
+    private boolean mostUsed(){return prefs.getInt(APP_ORDER,0)==1;}
+    /** Apps in a row of Home's shelf; the compact layout keeps its three. */
+    private int homeColumns(){return homeLayout()==THREE_APPS?6:APPS_PER_ROW[appSize()];}
+    /** Apps in a row of the page shown: the Apps page keeps six large tiles. */
+    private int columns(){return page.equals("home")?homeColumns():6;}
+    /** A tile's size against the large one: the row keeps its width, so more apps make every tile smaller. */
+    private float tileScale(){int n=columns();return 864f/(n*132+(n-1)*14.4f);}
+    /** Time in the foreground over four weeks, by package; null without usage access. Read off the main thread. */
+    private volatile Map<String,Long> usage;
+    private boolean usageAllowed(){
+        try{AppOpsManager ops=(AppOpsManager)getSystemService(Context.APP_OPS_SERVICE);
+            return ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),getPackageName())==AppOpsManager.MODE_ALLOWED;
+        }catch(RuntimeException e){return false;}
+    }
+    private Map<String,Long> readUsage(){
+        if(!usageAllowed())return null;
+        try{
+            long now=System.currentTimeMillis();HashMap<String,Long> out=new HashMap<>();
+            android.app.usage.UsageStatsManager manager=(android.app.usage.UsageStatsManager)getSystemService(Context.USAGE_STATS_SERVICE);
+            for(android.app.usage.UsageStats s:manager.queryAndAggregateUsageStats(now-28L*86400000L,now).values())
+                if(s.getTotalTimeInForeground()>0)out.put(s.getPackageName(),s.getTotalTimeInForeground());
+            // A TV whose clock once ran ahead (a stick that boots before it has the time) files its daily, weekly
+            // and monthly stats under those future dates, and the query above finds none of them. The yearly
+            // stats still cover now: a longer window, but the right order.
+            if(out.isEmpty())for(android.app.usage.UsageStats s:manager.queryUsageStats(android.app.usage.UsageStatsManager.INTERVAL_YEARLY,now-28L*86400000L,now))
+                if(s.getTotalTimeInForeground()>0)out.merge(s.getPackageName(),s.getTotalTimeInForeground(),Long::sum);
+            return out;
+        }catch(RuntimeException e){return null;}
+    }
+    /** The app Home focuses when it opens: YouTube in the usual order (else the first app), the first app when sorted by use. */
+    private String firstFavorite(){return mostUsed()?"":"com.google.android.youtube.tv";}
+    /** Most used: reads usage again (Home came back from an app) and reorders the shelf if it changed. */
+    private void refreshUsage(boolean resumed){
+        if(!mostUsed()){usage=null;return;}
+        appLoader.execute(()->{
+            Map<String,Long> next=readUsage();
+            runOnUiThread(()->{
+                if(isDestroyed())return;
+                boolean changed=!Objects.equals(next,usage);usage=next;
+                if(!changed||!loaded||overlay!=null||!page.equals("home"))return;
+                boolean focus=getCurrentFocus() instanceof Tile;
+                if(focus&&resumed)selectedPackage=firstFavorite(); // just back on Home: focus stays on the first app
+                renderAppShelf(focus);
+            });
+        });
+    }
     private boolean minimalHome(){return page.equals("home")&&homeLayout()==WALLPAPER_ONLY;}
     private boolean compactHome(){return page.equals("home")&&homeLayout()==THREE_APPS;}
     private void focusMinimalNavigation(){tabs.get(1).requestFocus();}
@@ -477,6 +535,7 @@ public final class MainActivity extends Activity {
             ArrayList<App> found = new ArrayList<>();
             HashSet<String> seen = new HashSet<>();
             PackageManager pm = getPackageManager();
+            if(mostUsed())usage=readUsage();
             if(readCache){
                 List<App> cached=homeArt.read(pm);
                 for(App app:cached)reusable.put(app.pkg,app);
@@ -535,7 +594,7 @@ public final class MainActivity extends Activity {
     private void saveHomeArt(){
         if(!loaded)return;
         ArrayList<App> favorites=visibleApps(false);
-        LinkedHashSet<App> keep=new LinkedHashSet<>(favorites.subList(0,Math.min(6,favorites.size())));
+        LinkedHashSet<App> keep=new LinkedHashSet<>(favorites.subList(0,Math.min(Math.max(6,homeColumns()),favorites.size())));
         List<App> snapshot=new ArrayList<>(keep);
         appLoader.execute(()->homeArt.write(snapshot));
     }
@@ -560,6 +619,9 @@ public final class MainActivity extends Activity {
             App app=appIndex.get(id);
             if(app!=null&&(all||!hidden.contains(id)))result.add(app);
         }
+        // Most used: the order above breaks ties, so unused apps keep the order set with Hold OK.
+        Map<String,Long> used=usage;
+        if(!all&&mostUsed()&&used!=null)Collections.sort(result,(a,b)->Long.compare(used.getOrDefault(b.pkg,0L),used.getOrDefault(a.pkg,0L)));
         return result;
     }
 
@@ -630,12 +692,16 @@ public final class MainActivity extends Activity {
             if(houseWidgets!=null&&!board.onHouse()){houseWidgets.setVisibility(View.INVISIBLE);houseWidgets.setActive(false);}
             board.setActive(started);
         }
-        scroll=new ScrollView(this); scroll.setFillViewport(false); scroll.setClipChildren(false); scroll.setClipToPadding(false);
+        // Stacked rows on Home scroll a whole row at a time (Tile's focus), not just enough to show the focused tile.
+        scroll=new ScrollView(this){@Override protected int computeScrollDeltaToGetChildRectOnScreen(Rect rect){return shelfSteps?0:super.computeScrollDeltaToGetChildRectOnScreen(rect);}}; scroll.setFillViewport(false); scroll.setClipChildren(false); scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false); scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         rows=new LinearLayout(this); rows.setOrientation(LinearLayout.VERTICAL); rows.setClipChildren(false); rows.setClipToPadding(false);
         rows.setPadding(px(48),px(home?16:10),compact?0:px(48),px(30));
         scroll.addView(rows,new ScrollView.LayoutParams(-1,-2));
-        content.addView(scroll,pos(compact?516:960, home ? 150 : 330,0,home ? 388 : 200));
+        // The frame clips the shelf when Home stacks rows (see renderAppShelf): a ScrollView is clipped by its parent.
+        FrameLayout shelf=new FrameLayout(this); shelf.setTag("scroll-frame"); shelf.setClipChildren(false);
+        shelf.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        content.addView(shelf,pos(compact?516:960, home ? 150 : 330,0,home ? 388 : 200));
         renderAppShelf(focus);
         animatePage(previous,transition);
     }
@@ -647,7 +713,8 @@ public final class MainActivity extends Activity {
             // The first three favourites, in the order set with Hold OK.
             while(list.size()>3)list.remove(list.size()-1);
         }
-        int count=home?Math.min(6,list.size()):list.size();
+        int columns=columns();float k=tileScale();
+        int count=home&&!(allRows()&&!compact)?Math.min(columns,list.size()):list.size();
         if(count>0&&tiles.size()==count){
             boolean same=true;
             for(int i=0;i<count;i++)if(tiles.get(i).app!=list.get(i)){same=false;break;}
@@ -655,21 +722,28 @@ public final class MainActivity extends Activity {
         }
         for(Tile tile:tiles)tile.movement.stop();
         rows.removeAllViews();tiles.clear();
+        // Rows that scroll away must not draw over the widgets above: Home clips its shelf once it has more than one
+        // row, and scrolls by whole rows so none is left cut in half at the top. The rows' padding leaves room for
+        // the focused tile's lift.
+        boolean stacked=home&&count>columns;shelfSteps=stacked;
+        ((ViewGroup)scroll.getParent()).setClipChildren(stacked);
+        // Room under the last row, so it too can scroll to the top of the shelf (150 high on Home).
+        rows.setPadding(rows.getPaddingLeft(),rows.getPaddingTop(),rows.getPaddingRight(),px(stacked?Math.max(30,150-16-(76*k+36)):30));
         if (!loaded && list.isEmpty()) {
             rows.addView(text("Finding your apps…",15,ink(0xBB),"sans-serif"));
         } else if (list.isEmpty()) {
             rows.addView(text("Your home is empty. Find your apps in the Apps tab.",15,ink(0xBB),"sans-serif"));
         } else {
-            for (int start=0;start<count;start+=6) {
+            for (int start=0;start<count;start+=columns) {
                 LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setClipChildren(false); row.setClipToPadding(false); row.setGravity(Gravity.TOP);
-                for (int i=start;i<Math.min(start+6,count);i++) {
-                    App app=list.get(i); Tile tile=new Tile(app,i);
-                    LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(px(132),px(108));
-                    if (i>start) tp.setMarginStart(px(14.4f));
+                for (int i=start;i<Math.min(start+columns,count);i++) {
+                    App app=list.get(i); Tile tile=new Tile(app,i,columns,k);
+                    LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(px(132*k),px(76*k+32));
+                    if (i>start) tp.setMarginStart(px(14.4f*k));
                     row.addView(tile,tp); tiles.add(tile);
                 }
-                rows.addView(row,new LinearLayout.LayoutParams(-1,px(112)));
+                rows.addView(row,new LinearLayout.LayoutParams(-1,px(76*k+36)));
             }
         }
         if(focus){
@@ -843,7 +917,7 @@ public final class MainActivity extends Activity {
     private void focusNearestTile(float x){Tile best=nearestTile(x);if(best!=null)best.requestFocus();}
     private Tile nearestTile(float x){
         Tile best=null;float d=Float.MAX_VALUE;int[] l=new int[2];
-        for(Tile t:tiles){if(t.index>=6)break;t.getLocationOnScreen(l);float e=Math.abs(l[0]+t.getWidth()/2f-x);if(e<d){d=e;best=t;}}
+        for(Tile t:tiles){if(t.index>=t.columns)break;t.getLocationOnScreen(l);float e=Math.abs(l[0]+t.getWidth()/2f-x);if(e<d){d=e;best=t;}}
         if(best!=null){lastDirectionY=1;lastDirectionX=0;}
         return best;
     }
@@ -1217,8 +1291,12 @@ public final class MainActivity extends Activity {
 
     private void appMenu(App app) {
         Set<String> hidden=new HashSet<>(prefs.getStringSet("hidden",Collections.emptySet()));
-        String[] choices=new String[]{"Open","Move to first position","Move left","Move right",hidden.contains(app.pkg)?"Show on Home":"Hide from Home","App info"};
-        menu(app.label,choices,-1,index-> {
+        String[] all=new String[]{"Open","Move to first position","Move left","Move right",hidden.contains(app.pkg)?"Show on Home":"Hide from Home","App info"};
+        // Most used orders Home by itself: moving an app there would have no visible effect.
+        boolean sorted=page.equals("home")&&mostUsed()&&usage!=null;
+        String[] choices=sorted?new String[]{all[0],all[4],all[5]}:all;
+        menu(app.label,choices,-1,picked-> {
+            int index=sorted?new int[]{0,4,5}[picked]:picked;
             if (index==0) { launch(app); return; }
             if (index==5) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:"+app.pkg))); return; }
             ArrayList<String> ids=order(); int current=ids.indexOf(app.pkg);
@@ -1661,6 +1739,22 @@ public final class MainActivity extends Activity {
         int layoutRow=controls.size();
         controls.add(option(list,"Home layout",()->homeLayouts()[homeLayout()],null,()->chooseHomeLayout(layoutRow),
             ()->preview(0,"Home layout","Choose which apps and scenes appear on Home. Apps and Settings stay available in the simplest layout.")));
+        int sizeRow=controls.size();
+        controls.add(option(list,"App size",()->APP_SIZES[appSize()],null,()->menu("App size",APP_SIZES,appSize(),choice->{
+                prefs.edit().putInt(APP_SIZE,choice).apply();saveHomeArt();showPage("settings",false);controlsFocus(sizeRow);}),
+            ()->preview(0,"App size","Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.")));
+        int rowsRow=controls.size();
+        controls.add(option(list,"App rows",()->APP_ROW_CHOICES[allRows()?1:0],null,()->menu("App rows",APP_ROW_CHOICES,allRows()?1:0,choice->{
+                prefs.edit().putInt(APP_ROWS,choice).apply();showPage("settings",false);controlsFocus(rowsRow);}),
+            ()->preview(0,"App rows",allRows()?"Home shows every app, in as many rows as it takes. Down moves to the next row.":"Home shows one row of your first apps. The Apps tab has all of them.")));
+        int orderRow=controls.size();
+        controls.add(option(list,"App order",()->APP_ORDERS[mostUsed()?1:0],null,()->menu("App order",APP_ORDERS,mostUsed()?1:0,choice->{
+                prefs.edit().putInt(APP_ORDER,choice).apply();refreshUsage(false);
+                if(choice==1&&!usageAllowed())try{startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(RuntimeException e){Lang.toast(this,"Allow usage access for Luma in the TV's settings.");}
+                showPage("settings",false);controlsFocus(orderRow);}),
+            ()->preview(0,"App order",!mostUsed()?"Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first."
+                :usageAllowed()?"The apps you used most in the last four weeks come first. Apps you haven't used keep your order."
+                :"Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.")));
         widgetsRow=controls.size();
         controls.add(option(list,"Home widgets",this::widgetSummary,null,this::widgetEditor,
             ()->{ArrayList<String> kinds=new ArrayList<>();if(house)kinds.add("Smart Home");kinds.add("Up Next");kinds.add("Weather");if(InputsWidget.count>0)kinds.add("Inputs");kinds.add("Now Playing");kinds.add("Control");
@@ -2013,23 +2107,23 @@ public final class MainActivity extends Activity {
         final Shine light;
         final GradientDrawable rim;
         final TextView label;
-        final int index;
+        final int index,columns,column;
         final TileMotion movement;
-        Tile(App item,int number) {
-            super(MainActivity.this);app=item;index=number;
+        Tile(App item,int number,int columns,float k) {
+            super(MainActivity.this);app=item;index=number;this.columns=columns;column=number%columns;
             setClipChildren(false);setClipToPadding(false);setFocusable(true);setFocusableInTouchMode(true);setSoundEffectsEnabled(false);
             setContentDescription(L.f("{0}. OK: open. Hold OK: organize app.",app.label));
-            face=new FrameLayout(MainActivity.this);GradientDrawable faceBg=shape(app.color,16);faceBg.setStroke(Math.max(1,px(.6f)),0x1FFFFFFF);face.setBackground(faceBg);face.setClipToOutline(true);face.setElevation(px(2));face.setCameraDistance(px(900));
+            face=new FrameLayout(MainActivity.this);GradientDrawable faceBg=shape(app.color,16*k);faceBg.setStroke(Math.max(1,px(.6f)),0x1FFFFFFF);face.setBackground(faceBg);face.setClipToOutline(true);face.setElevation(px(2));face.setCameraDistance(px(900));
             art=new Art(app);face.addView(art,new FrameLayout.LayoutParams(-1,-1));
             light=new Shine();light.setAlpha(0);face.addView(light,new FrameLayout.LayoutParams(-1,-1));
             if(snowOnIcons()){
                 View snow=new View(MainActivity.this);snow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 snow.setBackground(new SnowCap(false,app.pkg.hashCode()));face.addView(snow,new FrameLayout.LayoutParams(-1,-1));
             }
-            rim=shape(Color.TRANSPARENT,16);rim.setStroke(px(1.2f),0xF0FFFFFF);rim.setAlpha(0);face.setForeground(rim);
-            addView(face,pos(132,76,0,0));
-            label=text(L.v(app.label),13.5f,ink(0xFF),"sans-serif-medium");label.setGravity(Gravity.CENTER);label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);label.setAlpha(0);shadow(label,6);
-            addView(label,pos(160,22,-14,88));
+            rim=shape(Color.TRANSPARENT,16*k);rim.setStroke(px(1.2f),0xF0FFFFFF);rim.setAlpha(0);face.setForeground(rim);
+            addView(face,pos(132*k,76*k,0,0));
+            label=text(L.v(app.label),Math.max(11.5f,13.5f*k),ink(0xFF),"sans-serif-medium");label.setGravity(Gravity.CENTER);label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);label.setAlpha(0);shadow(label,6);
+            addView(label,pos(132*k+28,22,-14,76*k+12));
             movement=new TileMotion(this);
             setOnFocusChangeListener((v,f)-> {
                 movement.focus(f);
@@ -2037,8 +2131,9 @@ public final class MainActivity extends Activity {
                 label.animate().cancel();if(motion())label.animate().alpha(f?1:0).translationY(f?0:-px(3)).setDuration(f?260:140).setInterpolator(ease).start();else label.setAlpha(f?1:0);
                 setTranslationZ(px(f?20:0));
                 if(f) {
-                    selectApp(app);wallpaper.follow(index);
-                    if(index<6) scroll.post(()->scroll.smoothScrollTo(0,0));
+                    selectApp(app);wallpaper.follow(column/(columns-1f)*2-1,index/columns);
+                    if(index<columns) scroll.post(()->scroll.smoothScrollTo(0,0));
+                    else if(shelfSteps){View row=(View)getParent();scroll.post(()->scroll.smoothScrollTo(0,row.getTop()-rows.getPaddingTop()));}
                     else requestRectangleOnScreen(new Rect(-px(12),-px(14),getWidth()+px(12),getHeight()+px(5)),false);
                 }
             });
@@ -2052,7 +2147,7 @@ public final class MainActivity extends Activity {
                 if(compactHome()&&key==(L.rtl()?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT)&&index==tiles.size()-1&&houseWidgets!=null){
                     houseWidgets.focusFirstScene();return true;
                 }
-                if(key==KeyEvent.KEYCODE_DPAD_UP && index<6){
+                if(key==KeyEvent.KEYCODE_DPAD_UP && index<columns){
                     if(minimalHome()){focusMinimalNavigation();return true;}
                     int[] l=new int[2];getLocationOnScreen(l);float x=l[0]+getWidth()/2f;
                     View above=!page.equals("home")||board==null?null:board.onHouse()?null:board.nearest(x);
@@ -2061,11 +2156,12 @@ public final class MainActivity extends Activity {
                     return true;}
                 int next=-1;
                 int back=L.rtl()?KeyEvent.KEYCODE_DPAD_RIGHT:KeyEvent.KEYCODE_DPAD_LEFT,ahead=L.rtl()?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT;
-                if(key==back && index%6>0) next=index-1;
-                if(key==ahead && index%6<5 && index+1<tiles.size()) next=index+1;
-                if(key==KeyEvent.KEYCODE_DPAD_DOWN && index+6<tiles.size()) next=index+6;
-                if(key==KeyEvent.KEYCODE_DPAD_UP && index>=6) next=index-6;
-                if(next>=0){if(e.getRepeatCount()==0 || e.getRepeatCount()%2==0){homeGreeting=false;lastDirectionX=Integer.compare(next%6,index%6)*(L.rtl()?-1:1);lastDirectionY=Integer.compare(next/6,index/6);navigationSound(next);tiles.get(next).requestFocus();}return true;}
+                if(key==back && column>0) next=index-1;
+                if(key==ahead && column<columns-1 && index+1<tiles.size()) next=index+1;
+                // Down from a row onto a shorter last row lands on its last app.
+                if(key==KeyEvent.KEYCODE_DPAD_DOWN && (index/columns+1)*columns<tiles.size()) next=Math.min(index+columns,tiles.size()-1);
+                if(key==KeyEvent.KEYCODE_DPAD_UP && index>=columns) next=index-columns;
+                if(next>=0){if(e.getRepeatCount()==0 || e.getRepeatCount()%2==0){homeGreeting=false;lastDirectionX=Integer.compare(next%columns,column)*(L.rtl()?-1:1);lastDirectionY=Integer.compare(next/columns,index/columns);navigationSound(next%columns*6/columns);tiles.get(next).requestFocus();}return true;}
                 return key==KeyEvent.KEYCODE_DPAD_LEFT || key==KeyEvent.KEYCODE_DPAD_RIGHT || key==KeyEvent.KEYCODE_DPAD_DOWN;
             });
         }
@@ -2086,7 +2182,7 @@ public final class MainActivity extends Activity {
             start();
             if(motion()) {
                 tile.art.animate().cancel();
-                float depthX=focused?px((tile.index%6-2.5f)*.7f*(L.rtl()?-1:1)):0;
+                float depthX=focused?px((tile.column-(tile.columns-1)/2f)*.7f*6/tile.columns*(L.rtl()?-1:1)):0;
                 float depthY=focused?-px(1):0;
                 if(focused){tile.art.setTranslationX(depthX-px(lastDirectionX*4.5f));tile.art.setTranslationY(depthY+px(lastDirectionY*3));tile.light.setTranslationX(px(lastDirectionX*12));}
                 tile.art.animate().translationX(depthX).translationY(depthY).setDuration(520).setInterpolator(drift).start();
@@ -2114,13 +2210,15 @@ public final class MainActivity extends Activity {
 
     private final class Art extends View {
         final App app; final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-        final RectF bounds=new RectF();Shader finish;
+        final RectF bounds=new RectF();Shader finish;float dw,dh;
         Art(App app) {super(MainActivity.this);this.app=app;}
         @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){
-            finish=new LinearGradient(0,0,0,h,new int[]{0x20FFFFFF,0x00FFFFFF,0x14000000},new float[]{0,.46f,1},Shader.TileMode.CLAMP);
+            finish=new LinearGradient(0,0,0,w>0?h*px(132)/(float)w:h,new int[]{0x20FFFFFF,0x00FFFFFF,0x14000000},new float[]{0,.46f,1},Shader.TileMode.CLAMP);
         }
         @Override protected void onDraw(Canvas c) {
-            float w=getWidth(),h=getHeight();
+            // Logos are drawn for the large tile; smaller tiles scale the whole drawing.
+            float k=getWidth()/(float)px(132);c.save();c.scale(k,k);
+            float w=getWidth()/k,h=getHeight()/k;dw=w;dh=h;
             bounds.set(0,0,w,h);
             p.setColor(app.color);p.setShader(null);c.drawRoundRect(bounds,px(16),px(16),p);
             String pkg=app.pkg;
@@ -2160,8 +2258,9 @@ public final class MainActivity extends Activity {
             } else drawIcon(c,app.icon,48);
             p.setShader(finish);
             bounds.set(0,0,w,h);c.drawRoundRect(bounds,px(16),px(16),p);p.setShader(null);
+            c.restore();
         }
-        private void drawIcon(Canvas c,Bitmap icon,float size) {float s=px(size);bounds.set((getWidth()-s)/2,(getHeight()-s)/2,(getWidth()+s)/2,(getHeight()+s)/2);p.setAlpha(255);c.drawBitmap(icon,null,bounds,p);}
+        private void drawIcon(Canvas c,Bitmap icon,float size) {float s=px(size);bounds.set((dw-s)/2,(dh-s)/2,(dw+s)/2,(dh+s)/2);p.setAlpha(255);c.drawBitmap(icon,null,bounds,p);}
     }
 
     /** A separate compositor layer keeps the icon display list static during focus. */
@@ -2231,14 +2330,15 @@ public final class MainActivity extends Activity {
             front.leftMargin=-margin;front.topMargin=-margin;addView(terrain,front);
             update();
         }
-        void follow(int index) {
+        /** position: the focused app's place in its row, -1 (start) to 1 (end); row: its row. */
+        void follow(float position,int row) {
             if(wallpaperFixed(requestedStyle)){rest();return;}
             skyTrack.animate().cancel();terrain.animate().cancel();
-            float position=(index%6-2.5f)/2.5f*(L.rtl()?-1:1);
+            position*=L.rtl()?-1:1;
             float arc=1-position*position;
             if(motion()) {
                 skyTrack.animate().translationX(-position*px(requestedStyle>=3?11:5)).translationY(px(arc*(requestedStyle>=3?2.2f:.7f))).setDuration(1000).setInterpolator(drift).start();
-                terrain.animate().translationX(-position*px(22)).translationY(px(arc*3-Math.min(index/6,2)*2)).setDuration(680).setInterpolator(drift).start();
+                terrain.animate().translationX(-position*px(22)).translationY(px(arc*3-Math.min(row,2)*2)).setDuration(680).setInterpolator(drift).start();
             } else rest();
         }
         void rest(){

@@ -683,5 +683,22 @@
  "Waves at sunrise@@video": "Fale o wschodzie słońca",
  "Dawn over the mountains@@video": "Świt nad górami",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Język Lumy: {0}. Język telewizora: {1}. Wybierz „Jak w telewizorze”, aby znów używać języka telewizora."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Język Lumy: {0}. Język telewizora: {1}. Wybierz „Jak w telewizorze”, aby znów używać języka telewizora.",
+ "Large": "Duże",
+ "Medium": "Średnie",
+ "Small": "Małe",
+ "One row": "Jeden rząd",
+ "All apps": "Wszystkie aplikacje",
+ "Your order": "Twoja kolejność",
+ "Most used": "Najczęściej używane",
+ "App size": "Rozmiar aplikacji",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "Im mniejsze, tym więcej aplikacji mieści się w rzędzie: Duże 6, Średnie 8, Małe 10.",
+ "App rows": "Rzędy aplikacji",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "Ekran główny pokazuje wszystkie aplikacje, w tylu rzędach, ile trzeba. W dół przechodzi do następnego rzędu.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "Ekran główny pokazuje jeden rząd pierwszych aplikacji. Wszystkie są na karcie Aplikacje.",
+ "App order": "Kolejność aplikacji",
+ "Allow usage access for Luma in the TV's settings.": "Zezwól Lumie na dostęp do danych o użyciu w ustawieniach telewizora.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "Ekran główny zachowuje Twoją kolejność: przytrzymaj OK na aplikacji, aby ją przenieść. Najczęściej używane stawia na początku aplikacje, których używasz najwięcej.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "Najpierw są aplikacje najczęściej używane w ostatnich czterech tygodniach. Nieużywane zachowują Twoją kolejność.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "Najczęściej używane wymaga dostępu do danych o użyciu, więc na razie zostaje Twoja kolejność. Zezwól na niego w Ustawienia → Aplikacje → Specjalny dostęp aplikacji → Dostęp do danych o użyciu."
 }

@@ -666,5 +666,22 @@
  "Waves at sunrise@@video": "Gün doğumunda dalgalar",
  "Dawn over the mountains@@video": "Dağların üzerinde şafak",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma'nın dili: {0}. TV'nin dili: {1}. Yeniden TV'nin dilini kullanmak için “TV ile aynı” seçeneğini seçin."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma'nın dili: {0}. TV'nin dili: {1}. Yeniden TV'nin dilini kullanmak için “TV ile aynı” seçeneğini seçin.",
+ "Large": "Büyük",
+ "Medium": "Orta",
+ "Small": "Küçük",
+ "One row": "Tek sıra",
+ "All apps": "Tüm uygulamalar",
+ "Your order": "Sizin sıranız",
+ "Most used": "En çok kullanılan",
+ "App size": "Uygulama boyutu",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "Küçüldükçe Ana Ekran'daki bir sıraya daha çok uygulama sığar: Büyük 6, Orta 8, Küçük 10.",
+ "App rows": "Uygulama sıraları",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "Ana Ekran tüm uygulamaları gerektiği kadar sırada gösterir. Aşağı tuşu sonraki sıraya geçer.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "Ana Ekran ilk uygulamalarınızın bir sırasını gösterir. Hepsi Uygulamalar sekmesinde.",
+ "App order": "Uygulama sırası",
+ "Allow usage access for Luma in the TV's settings.": "TV ayarlarında Luma'ya kullanım erişimi verin.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "Ana Ekran sizin belirlediğiniz sırayı korur: taşımak için bir uygulamada OK tuşunu basılı tutun. En çok kullanılan, en çok kullandığınız uygulamaları öne alır.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "Son dört haftada en çok kullandığınız uygulamalar önce gelir. Kullanmadıklarınız sizin sıranızı korur.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "En çok kullanılan için kullanım erişimi gerekir, bu yüzden Ana Ekran şimdilik sizin sıranızı korur. Luma'ya Ayarlar → Uygulamalar → Özel uygulama erişimi → Kullanım erişimi bölümünden izin verin."
 }

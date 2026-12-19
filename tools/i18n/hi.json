@@ -666,5 +666,22 @@
  "Waves at sunrise@@video": "सूर्योदय पर लहरें",
  "Dawn over the mountains@@video": "पहाड़ों पर भोर",
  "Miami@@city": "मियामी",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma की भाषा: {0}। टीवी की भाषा: {1}। फिर से टीवी की भाषा पर लौटने के लिए “टीवी की भाषा” चुनें।"
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma की भाषा: {0}। टीवी की भाषा: {1}। फिर से टीवी की भाषा पर लौटने के लिए “टीवी की भाषा” चुनें।",
+ "Large": "बड़े",
+ "Medium": "मध्यम",
+ "Small": "छोटे",
+ "One row": "एक पंक्ति",
+ "All apps": "सभी ऐप",
+ "Your order": "आपका क्रम",
+ "Most used": "सबसे ज़्यादा इस्तेमाल",
+ "App size": "ऐप का आकार",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "ऐप जितने छोटे, होम की एक पंक्ति में उतने ज़्यादा: बड़े 6, मध्यम 8, छोटे 10.",
+ "App rows": "ऐप की पंक्तियाँ",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "होम सभी ऐप दिखाता है, जितनी पंक्तियाँ ज़रूरी हों। नीचे दबाने पर अगली पंक्ति आती है।",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "होम आपके पहले ऐप की एक पंक्ति दिखाता है। सभी ऐप, ऐप टैब में हैं।",
+ "App order": "ऐप का क्रम",
+ "Allow usage access for Luma in the TV's settings.": "टीवी की सेटिंग में Luma को इस्तेमाल का ऐक्सेस दें।",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "होम आपका चुना क्रम रखता है: किसी ऐप को हटाने के लिए उस पर OK दबाकर रखें। सबसे ज़्यादा इस्तेमाल, उन ऐप को पहले रखता है जिन्हें आप सबसे ज़्यादा इस्तेमाल करते हैं।",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "पिछले चार हफ़्तों में सबसे ज़्यादा इस्तेमाल किए गए ऐप पहले आते हैं। बाकी ऐप आपके क्रम में रहते हैं।",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "सबसे ज़्यादा इस्तेमाल के लिए इस्तेमाल का ऐक्सेस चाहिए, इसलिए अभी होम आपका क्रम रखता है। इसे Luma के लिए सेटिंग → ऐप्लिकेशन → ऐप्लिकेशन के लिए खास ऐक्सेस → इस्तेमाल का ऐक्सेस में चालू करें।"
 }
