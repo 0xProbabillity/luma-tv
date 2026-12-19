@@ -734,5 +734,22 @@
  "Waves at sunrise@@video": "أمواج عند الشروق",
  "Dawn over the mountains@@video": "الفجر فوق الجبال",
  "Miami@@city": "ميامي",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "لغة Luma: {0}. لغة التلفزيون: {1}. اختر «مثل التلفزيون» للعودة إلى لغة التلفزيون."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "لغة Luma: {0}. لغة التلفزيون: {1}. اختر «مثل التلفزيون» للعودة إلى لغة التلفزيون.",
+ "Large": "كبيرة",
+ "Medium": "متوسطة",
+ "Small": "صغيرة",
+ "One row": "صف واحد",
+ "All apps": "كل التطبيقات",
+ "Your order": "ترتيبك",
+ "Most used": "الأكثر استخدامًا",
+ "App size": "حجم التطبيقات",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "كلما صغرت التطبيقات اتسع صف الرئيسية لعدد أكبر منها: كبيرة 6، متوسطة 8، صغيرة 10.",
+ "App rows": "صفوف التطبيقات",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "تعرض الرئيسية كل التطبيقات في ما يلزم من صفوف. زر الأسفل ينتقل إلى الصف التالي.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "تعرض الرئيسية صفًا واحدًا من تطبيقاتك الأولى. تجدها كلها في علامة التبويب التطبيقات.",
+ "App order": "ترتيب التطبيقات",
+ "Allow usage access for Luma in the TV's settings.": "اسمح لـ Luma بالوصول إلى بيانات الاستخدام في إعدادات التلفزيون.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "تحافظ الرئيسية على الترتيب الذي اخترته: اضغط مع الاستمرار على OK فوق تطبيق لنقله. الأكثر استخدامًا يضع أولًا التطبيقات التي تستخدمها أكثر.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "تأتي أولًا التطبيقات التي استخدمتها أكثر في الأسابيع الأربعة الأخيرة. وتحتفظ التطبيقات غير المستخدمة بترتيبك.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "يحتاج الأكثر استخدامًا إلى الوصول إلى بيانات الاستخدام، لذا تحتفظ الرئيسية بترتيبك الآن. اسمح به لـ Luma في الإعدادات ← التطبيقات ← الوصول الخاص للتطبيقات ← الوصول إلى بيانات الاستخدام."
 }

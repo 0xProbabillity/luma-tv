@@ -666,5 +666,22 @@
  "Waves at sunrise@@video": "Golven bij zonsopgang",
  "Dawn over the mountains@@video": "Dageraad boven de bergen",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Taal van Luma: {0}. Taal van de tv: {1}. Kies ‘Taal van de tv’ om de tv weer te volgen."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Taal van Luma: {0}. Taal van de tv: {1}. Kies ‘Taal van de tv’ om de tv weer te volgen.",
+ "Large": "Groot",
+ "Medium": "Middel",
+ "Small": "Klein",
+ "One row": "Eén rij",
+ "All apps": "Alle apps",
+ "Your order": "Jouw volgorde",
+ "Most used": "Meest gebruikt",
+ "App size": "App-grootte",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "Hoe kleiner, hoe meer apps in een rij op Home passen: Groot 6, Middel 8, Klein 10.",
+ "App rows": "App-rijen",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "Home toont alle apps, in zoveel rijen als nodig. Omlaag gaat naar de volgende rij.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "Home toont één rij met je eerste apps. Op het tabblad Apps staan ze allemaal.",
+ "App order": "App-volgorde",
+ "Allow usage access for Luma in the TV's settings.": "Geef Luma gebruikstoegang in de instellingen van de tv.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "Home houdt de volgorde die je koos: houd OK ingedrukt op een app om hem te verplaatsen. Meest gebruikt zet de apps die je het meest gebruikt vooraan.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "De apps die je de laatste vier weken het meest gebruikte, komen eerst. Ongebruikte apps houden je volgorde.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "Meest gebruikt heeft gebruikstoegang nodig, dus Home houdt voorlopig je volgorde. Sta het toe voor Luma via Instellingen → Apps → Speciale app-toegang → Gebruikstoegang."
 }

@@ -649,5 +649,22 @@
  "Waves at sunrise@@video": "日の出の波",
  "Dawn over the mountains@@video": "山々の夜明け",
  "Miami@@city": "マイアミ",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma の言語：{0}。テレビの言語：{1}。テレビに合わせるには「テレビと同じ」を選んでください。"
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma の言語：{0}。テレビの言語：{1}。テレビに合わせるには「テレビと同じ」を選んでください。",
+ "Large": "大",
+ "Medium": "中",
+ "Small": "小",
+ "One row": "1列",
+ "All apps": "すべてのアプリ",
+ "Your order": "自分で決めた順",
+ "Most used": "よく使う順",
+ "App size": "アプリのサイズ",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "小さいほどホームの1列に多く並びます：大は6、中は8、小は10。",
+ "App rows": "アプリの列",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "ホームにすべてのアプリを必要な列数で表示します。下で次の列へ移動します。",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "ホームには最初のアプリを1列だけ表示します。すべてのアプリは［アプリ］タブにあります。",
+ "App order": "アプリの順番",
+ "Allow usage access for Luma in the TV's settings.": "テレビの設定で、Luma に使用状況へのアクセスを許可してください。",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "ホームは自分で決めた順を保ちます。アプリで OK を長押しすると移動できます。よく使う順にすると、よく使うアプリが先頭に来ます。",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "この4週間でよく使ったアプリが先に並びます。使っていないアプリは自分で決めた順のままです。",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "よく使う順には使用状況へのアクセスが必要なため、今は自分で決めた順のままです。設定 → アプリ → 特別なアプリアクセス → 使用状況へのアクセス で Luma に許可してください。"
 }

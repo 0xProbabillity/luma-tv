@@ -683,5 +683,22 @@
  "Waves at sunrise@@video": "Хвилі на світанку",
  "Dawn over the mountains@@video": "Світанок над горами",
  "Miami@@city": "Маямі",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Мова Luma: {0}. Мова телевізора: {1}. Виберіть «Як на телевізорі», щоб знову говорити мовою телевізора."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Мова Luma: {0}. Мова телевізора: {1}. Виберіть «Як на телевізорі», щоб знову говорити мовою телевізора.",
+ "Large": "Великі",
+ "Medium": "Середні",
+ "Small": "Малі",
+ "One row": "Один ряд",
+ "All apps": "Усі додатки",
+ "Your order": "Ваш порядок",
+ "Most used": "Часті",
+ "App size": "Розмір додатків",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "Що менші, то більше додатків у ряду на головній: великі — 6, середні — 8, малі — 10.",
+ "App rows": "Ряди додатків",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "Головна показує всі додатки в стількох рядах, скільки потрібно. Униз — наступний ряд.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "Головна показує один ряд перших додатків. Усі вони є на вкладці «Додатки».",
+ "App order": "Порядок додатків",
+ "Allow usage access for Luma in the TV's settings.": "Дозвольте Luma доступ до даних про використання в налаштуваннях телевізора.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "Головна зберігає заданий вами порядок: утримуйте OK на додатку, щоб перемістити його. «Часті» ставлять першими додатки, якими ви користуєтеся найбільше.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "Першими йдуть додатки, якими ви найбільше користувалися за останні чотири тижні. Решта зберігає ваш порядок.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "Для «Частих» потрібен доступ до даних про використання, тож поки головна зберігає ваш порядок. Дозвольте його для Luma: Налаштування → Додатки → Спеціальний доступ → Доступ до даних про використання."
 }

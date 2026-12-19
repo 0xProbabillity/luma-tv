@@ -666,5 +666,22 @@
  "Waves at sunrise@@video": "Ondas ao nascer do sol",
  "Dawn over the mountains@@video": "Madrugada nas montanhas",
  "Miami@@city": "Miami",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Idioma do Luma: {0}. Idioma da TV: {1}. Escolha «Igual ao da TV» para voltar a seguir a TV."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Idioma do Luma: {0}. Idioma da TV: {1}. Escolha «Igual ao da TV» para voltar a seguir a TV.",
+ "Large": "Grandes",
+ "Medium": "Médias",
+ "Small": "Pequenas",
+ "One row": "Uma fila",
+ "All apps": "Todas as aplicações",
+ "Your order": "A sua ordem",
+ "Most used": "Mais usadas",
+ "App size": "Tamanho das aplicações",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "Quanto mais pequenas, mais aplicações cabem numa fila do Início: Grandes 6, Médias 8, Pequenas 10.",
+ "App rows": "Filas de aplicações",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "O Início mostra todas as aplicações, nas filas que forem precisas. Para baixo passa para a fila seguinte.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "O Início mostra uma fila com as suas primeiras aplicações. O separador Aplicações tem todas.",
+ "App order": "Ordem das aplicações",
+ "Allow usage access for Luma in the TV's settings.": "Permita o acesso de utilização ao Luma nas definições da TV.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "O Início mantém a ordem que escolheu: mantenha OK premido numa aplicação para a mover. Mais usadas põe primeiro as aplicações que mais usa.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "As aplicações que mais usou nas últimas quatro semanas vêm primeiro. As que não usou mantêm a sua ordem.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "Mais usadas precisa do acesso de utilização, por isso o Início mantém a sua ordem por agora. Permita-o ao Luma em Definições → Aplicações → Acesso especial de aplicações → Acesso de utilização."
 }

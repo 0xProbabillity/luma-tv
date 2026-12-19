@@ -683,5 +683,22 @@
  "Waves at sunrise@@video": "Волны на рассвете",
  "Dawn over the mountains@@video": "Рассвет над горами",
  "Miami@@city": "Майами",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Язык Luma: {0}. Язык телевизора: {1}. Выберите «Как на телевизоре», чтобы снова говорить на языке телевизора."
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Язык Luma: {0}. Язык телевизора: {1}. Выберите «Как на телевизоре», чтобы снова говорить на языке телевизора.",
+ "Large": "Крупные",
+ "Medium": "Средние",
+ "Small": "Мелкие",
+ "One row": "Один ряд",
+ "All apps": "Все приложения",
+ "Your order": "Ваш порядок",
+ "Most used": "Частые",
+ "App size": "Размер приложений",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "Чем мельче, тем больше приложений в ряду на главной: крупные — 6, средние — 8, мелкие — 10.",
+ "App rows": "Ряды приложений",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "Главная показывает все приложения в стольких рядах, сколько нужно. Вниз — следующий ряд.",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "Главная показывает один ряд первых приложений. Все они есть на вкладке «Приложения».",
+ "App order": "Порядок приложений",
+ "Allow usage access for Luma in the TV's settings.": "Разрешите Luma доступ к истории использования в настройках телевизора.",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "Главная хранит заданный вами порядок: удерживайте OK на приложении, чтобы переместить его. «Частые» ставят первыми приложения, которыми вы пользуетесь больше всего.",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "Первыми идут приложения, которыми вы больше всего пользовались за последние четыре недели. Остальные сохраняют ваш порядок.",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "Для «Частых» нужен доступ к истории использования, поэтому пока главная хранит ваш порядок. Разрешите его для Luma: Настройки → Приложения → Специальный доступ → Доступ к истории использования."
 }

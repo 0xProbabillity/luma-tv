@@ -649,5 +649,22 @@
  "Waves at sunrise@@video": "日出时的海浪",
  "Dawn over the mountains@@video": "群山之上的黎明",
  "Miami@@city": "迈阿密",
- "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma 的语言：{0}。电视的语言：{1}。选择“与电视相同”即可重新跟随电视。"
+ "Luma's language: {0}. The TV's language: {1}. Choose “Same as the TV” to follow the TV again.": "Luma 的语言：{0}。电视的语言：{1}。选择“与电视相同”即可重新跟随电视。",
+ "Large": "大",
+ "Medium": "中",
+ "Small": "小",
+ "One row": "一行",
+ "All apps": "全部应用",
+ "Your order": "自定顺序",
+ "Most used": "最常用",
+ "App size": "应用大小",
+ "Smaller apps fit more in a row on Home: Large shows 6, Medium 8, Small 10.": "应用越小，主页一行放得越多：大 6 个，中 8 个，小 10 个。",
+ "App rows": "应用行数",
+ "Home shows every app, in as many rows as it takes. Down moves to the next row.": "主页显示全部应用，需要几行就排几行。按下键转到下一行。",
+ "Home shows one row of your first apps. The Apps tab has all of them.": "主页只显示一行最前面的应用。全部应用在“应用”标签页里。",
+ "App order": "应用顺序",
+ "Allow usage access for Luma in the TV's settings.": "请在电视设置中允许 Luma 访问使用情况。",
+ "Home keeps the order you set: hold OK on an app to move it. Most used puts the apps you use most first.": "主页保持您设定的顺序：在应用上长按 OK 即可移动。选“最常用”会把您最常用的应用排在前面。",
+ "The apps you used most in the last four weeks come first. Apps you haven't used keep your order.": "过去四周用得最多的应用排在前面。没用过的应用保持您的顺序。",
+ "Most used needs usage access, so Home keeps your order for now. Allow it for Luma in Settings → Apps → Special app access → Usage access.": "“最常用”需要使用情况访问权限，所以主页暂时保持您的顺序。请在 设置 → 应用 → 特殊应用权限 → 使用情况访问权限 中为 Luma 开启。"
 }

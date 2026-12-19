@@ -194,6 +194,9 @@ the couch.
   `.local/greeting.txt` (ignored by git).
 - **Favourites.** Hold OK on an app → *Show on Home*, *Move left* / *right*, *Move to first position* or *Hide from Home*. The first-run order is in `FIRST` in
   `MainActivity.java`.
+- **App shelf.** Settings → *App size* fits 6 (Large), 8 (Medium) or 10 (Small) apps in a row on Home, *App rows* →
+  *All apps* adds as many rows as it takes, and *App order* → *Most used* puts the apps used most in the last four
+  weeks first. Most used needs usage access (`./luma.sh widgets` allows it); without it Home keeps your order.
 - **Home widgets.** Settings → *Home widgets*: OK turns a widget on or off, hold OK to move it. Small pages next
   to the list show how Home will look. Settings → *Temperature* picks Celsius or Fahrenheit (automatic: by time
   zone). Up Next and Now Playing ask for access the first time; `./luma.sh widgets` allows both, and usage access
