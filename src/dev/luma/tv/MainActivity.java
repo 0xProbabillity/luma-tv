@@ -42,6 +42,8 @@ public final class MainActivity extends Activity {
     private String heroKey="";
     private boolean holdGreeting;
     private ScrollView scroll;
+    /** Home's shelf has more than one row: it clips and scrolls by whole rows. */
+    private boolean shelfSteps;
     private LinearLayout rows;
     private String page = "home", selectedPackage = "com.google.android.youtube.tv";
     private JSONObject lastHome;
@@ -104,6 +106,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         Diag.init(this);
         prefs = getSharedPreferences("luma", MODE_PRIVATE);
+        selectedPackage=firstFavorite();
         homeArt=new HomeArtCache(this);
         // The favourites' cached artwork is read while the shell is built, so it can make Home's first frame.
         discover();
@@ -329,6 +332,11 @@ public final class MainActivity extends Activity {
             android.app.usage.UsageStatsManager manager=(android.app.usage.UsageStatsManager)getSystemService(Context.USAGE_STATS_SERVICE);
             for(android.app.usage.UsageStats s:manager.queryAndAggregateUsageStats(now-28L*86400000L,now).values())
                 if(s.getTotalTimeInForeground()>0)out.put(s.getPackageName(),s.getTotalTimeInForeground());
+            // A TV whose clock once ran ahead (a stick that boots before it has the time) files its daily, weekly
+            // and monthly stats under those future dates, and the query above finds none of them. The yearly
+            // stats still cover now: a longer window, but the right order.
+            if(out.isEmpty())for(android.app.usage.UsageStats s:manager.queryUsageStats(android.app.usage.UsageStatsManager.INTERVAL_YEARLY,now-28L*86400000L,now))
+                if(s.getTotalTimeInForeground()>0)out.merge(s.getPackageName(),s.getTotalTimeInForeground(),Long::sum);
             return out;
         }catch(RuntimeException e){return null;}
     }
@@ -684,12 +692,16 @@ public final class MainActivity extends Activity {
             if(houseWidgets!=null&&!board.onHouse()){houseWidgets.setVisibility(View.INVISIBLE);houseWidgets.setActive(false);}
             board.setActive(started);
         }
-        scroll=new ScrollView(this); scroll.setFillViewport(false); scroll.setClipChildren(false); scroll.setClipToPadding(false);
+        // Stacked rows on Home scroll a whole row at a time (Tile's focus), not just enough to show the focused tile.
+        scroll=new ScrollView(this){@Override protected int computeScrollDeltaToGetChildRectOnScreen(Rect rect){return shelfSteps?0:super.computeScrollDeltaToGetChildRectOnScreen(rect);}}; scroll.setFillViewport(false); scroll.setClipChildren(false); scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false); scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         rows=new LinearLayout(this); rows.setOrientation(LinearLayout.VERTICAL); rows.setClipChildren(false); rows.setClipToPadding(false);
         rows.setPadding(px(48),px(home?16:10),compact?0:px(48),px(30));
         scroll.addView(rows,new ScrollView.LayoutParams(-1,-2));
-        content.addView(scroll,pos(compact?516:960, home ? 150 : 330,0,home ? 388 : 200));
+        // The frame clips the shelf when Home stacks rows (see renderAppShelf): a ScrollView is clipped by its parent.
+        FrameLayout shelf=new FrameLayout(this); shelf.setTag("scroll-frame"); shelf.setClipChildren(false);
+        shelf.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        content.addView(shelf,pos(compact?516:960, home ? 150 : 330,0,home ? 388 : 200));
         renderAppShelf(focus);
         animatePage(previous,transition);
     }
@@ -711,8 +723,12 @@ public final class MainActivity extends Activity {
         for(Tile tile:tiles)tile.movement.stop();
         rows.removeAllViews();tiles.clear();
         // Rows that scroll away must not draw over the widgets above: Home clips its shelf once it has more than one
-        // row. The rows' padding leaves room for the focused tile's lift.
-        scroll.setClipChildren(home&&count>columns);
+        // row, and scrolls by whole rows so none is left cut in half at the top. The rows' padding leaves room for
+        // the focused tile's lift.
+        boolean stacked=home&&count>columns;shelfSteps=stacked;
+        ((ViewGroup)scroll.getParent()).setClipChildren(stacked);
+        // Room under the last row, so it too can scroll to the top of the shelf (150 high on Home).
+        rows.setPadding(rows.getPaddingLeft(),rows.getPaddingTop(),rows.getPaddingRight(),px(stacked?Math.max(30,150-16-(76*k+36)):30));
         if (!loaded && list.isEmpty()) {
             rows.addView(text("Finding your apps…",15,ink(0xBB),"sans-serif"));
         } else if (list.isEmpty()) {
@@ -2117,6 +2133,7 @@ public final class MainActivity extends Activity {
                 if(f) {
                     selectApp(app);wallpaper.follow(column/(columns-1f)*2-1,index/columns);
                     if(index<columns) scroll.post(()->scroll.smoothScrollTo(0,0));
+                    else if(shelfSteps){View row=(View)getParent();scroll.post(()->scroll.smoothScrollTo(0,row.getTop()-rows.getPaddingTop()));}
                     else requestRectangleOnScreen(new Rect(-px(12),-px(14),getWidth()+px(12),getHeight()+px(5)),false);
                 }
             });
